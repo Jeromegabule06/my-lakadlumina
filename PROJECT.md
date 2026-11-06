@@ -1,6 +1,6 @@
 # LakadLumina: Step Challenge Log
 
-**Developer:** Jerome Gabule (BSIT-3A) · **Users:** Organizer, Participant
+**Developer:** Jerome Gabule (BSIT-3A) · **Users:** Organizer, Participant  
 **Final pull request deadline:** Friday, December 4
 
 ---
@@ -23,7 +23,7 @@ To develop a challenge log where participants record daily steps and see a live 
 - Key feature: leaderboard by total steps per challenge, with one log per participant per day
 - Search or filter on the main list, with pagination once records pass 20
 
-**Main CRUD resources (minimum):** Challenges, Participants, Daily logs
+**Main CRUD resources (minimum):** Challenges, Participants, Daily logs  
 **Key feature beyond CRUD:** Leaderboard by total steps per challenge, with one log per participant per day
 
 ## Who can do what
