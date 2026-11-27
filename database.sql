@@ -1,10 +1,10 @@
--- ACTIVITY #3 - LakadLumina Database
--- RULE: Need 10000 steps to PASS a daily log
--- 10500 steps = PASS, 8200 steps = FAIL, 12000 steps = PASS
+CREATE DATABASE IF NOT EXISTS gabule_system CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE gabule_system;
 
 DROP TABLE IF EXISTS daily_logs;
 DROP TABLE IF EXISTS challenge_participants;
 DROP TABLE IF EXISTS challenges;
+DROP TABLE IF EXISTS participants;
 DROP TABLE IF EXISTS users;
 
 CREATE TABLE users (
@@ -12,70 +12,81 @@ CREATE TABLE users (
   name VARCHAR(100) NOT NULL,
   email VARCHAR(150) NOT NULL UNIQUE,
   password VARCHAR(255) NOT NULL,
-  role ENUM('organizer','participant') NOT NULL DEFAULT 'participant',
-  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+  role ENUM('Organizer','Participant') NOT NULL DEFAULT 'Participant',
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE participants (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NULL,
+  name VARCHAR(100) NOT NULL,
+  email VARCHAR(150) NOT NULL,
+  student_id VARCHAR(30) NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
+);
 
 CREATE TABLE challenges (
   id INT AUTO_INCREMENT PRIMARY KEY,
-  title VARCHAR(200) NOT NULL,
-  description TEXT,
-  organizer_id INT NOT NULL,
-  start_date DATE,
-  end_date DATE,
-  status ENUM('active','completed','cancelled') NOT NULL DEFAULT 'active',
-  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  FOREIGN KEY (organizer_id) REFERENCES users(id) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+  title VARCHAR(150) NOT NULL,
+  description TEXT NULL,
+  location VARCHAR(150) NULL,
+  distance_km DECIMAL(5,2) DEFAULT 0,
+  points INT DEFAULT 0,
+  start_date DATE NOT NULL,
+  end_date DATE NOT NULL,
+  status ENUM('Active','Upcoming','Ended') DEFAULT 'Active',
+  created_by INT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL
+);
 
 CREATE TABLE challenge_participants (
   id INT AUTO_INCREMENT PRIMARY KEY,
   challenge_id INT NOT NULL,
-  user_id INT NOT NULL,
-  joined_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  status ENUM('joined','completed','dropped') NOT NULL DEFAULT 'joined',
-  UNIQUE KEY unique_join (challenge_id, user_id),
+  participant_id INT NOT NULL,
+  joined_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_join (challenge_id, participant_id),
   FOREIGN KEY (challenge_id) REFERENCES challenges(id) ON DELETE CASCADE,
-  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+  FOREIGN KEY (participant_id) REFERENCES participants(id) ON DELETE CASCADE
+);
 
 CREATE TABLE daily_logs (
   id INT AUTO_INCREMENT PRIMARY KEY,
   challenge_id INT NOT NULL,
-  user_id INT NOT NULL,
+  participant_id INT NOT NULL,
+  user_id INT NULL,
   log_date DATE NOT NULL,
-  steps INT DEFAULT 0,
-  distance_km DECIMAL(6,2) DEFAULT 0,
-  notes TEXT,
-  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  steps INT NOT NULL,
+  distance_km DECIMAL(5,2) NOT NULL,
+  notes VARCHAR(255) NULL,
+  status ENUM('PASS','FAIL') NOT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_one_log_per_day (challenge_id, participant_id, log_date),
   FOREIGN KEY (challenge_id) REFERENCES challenges(id) ON DELETE CASCADE,
-  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+  FOREIGN KEY (participant_id) REFERENCES participants(id) ON DELETE CASCADE,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
+);
 
--- SAMPLE USERS
 INSERT INTO users (name, email, password, role) VALUES
-('Jerome Gabule', 'jeromegabule335@gmail.com', 'password123', 'organizer'),
-('Jonathan Villanueva', 'jonathanvillanueva@gmail.com', 'password123', 'participant'),
-('Ireneo Dagatan', 'ireneodagatan@gmail.com', 'password123', 'participant'),
-('Popoy Puasan', 'popoypuasan@gmail.com', 'password123', 'participant');
+('Jerome Gabule', 'admin@admin.com', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'Organizer'),
+('Ireneo Dagatan', '2026-0001@student.com', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'Participant'),
+('Jonathan Villanueva', '2026-0002@student.com', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'Participant');
 
--- SAMPLE CHALLENGES - 1 active (PASS rule: can still join), 1 completed
-INSERT INTO challenges (title, description, organizer_id, start_date, end_date, status) VALUES
-('Cagayan de Oro Lakad Challenge', 'Walk 10k steps daily around CDO!', 1, '2026-11-25', '2026-12-25', 'active'),
-('Weekend Hiking Challenge', 'Hike Malasag Eco Trail every weekend', 1, '2026-11-28', '2026-12-28', 'completed');
+INSERT INTO participants (name, email, student_id) VALUES
+('Ireneo Dagatan', 'ireneodagatan@gmail.com', '2026-0001'),
+('Jonathan Villanueva', 'jonathanvillanueva@gmail.com', '2026-0002'),
+('Popoy Puasan', 'popoypuasan@gmail.com', '2026-0003'),
+('Lord Bernales', 'lordbernales@gmail.com', '2026-0004');
 
--- SAMPLE PARTICIPANTS
-INSERT INTO challenge_participants (challenge_id, user_id, status) VALUES
-(1, 2, 'joined'),
-(1, 3, 'joined'),
-(1, 4, 'completed'),
-(2, 2, 'completed'),
-(2, 3, 'dropped');
+INSERT INTO challenges (title, description, location, distance_km, points, start_date, end_date, status, created_by) VALUES
+('Divisoria to Gaston Park Walk', 'Historic heart of CDO.', 'Downtown CDO', 2.50, 500, '2026-09-01', '2026-09-07', 'Active', 1),
+('Rio de Oro Boulevard Sunset Walk', 'Golden-hour walk along river.', 'Rio de Oro Blvd', 5.00, 800, '2026-09-01', '2026-09-14', 'Active', 1),
+('Uptown to Downtown Challenge', 'Ultimate CDO endurance walk.', 'Uptown - Downtown', 12.00, 1200, '2026-09-08', '2026-09-15', 'Upcoming', 1);
 
--- SAMPLE DAILY LOGS
--- RULE TEST: Need 10000 steps to PASS
--- Jonathan 10500 = PASS, Ireneo 8200 = FAIL, Popoy 12000 = PASS
-INSERT INTO daily_logs (challenge_id, user_id, log_date, steps, distance_km, notes) VALUES
-(1, 2, '2026-11-24', 10500, 7.50, 'Walked around Divisoria - PASS'),
-(1, 3, '2026-11-24', 8200, 5.80, 'Morning walk in Gaston Park - FAIL, kulang steps'),
-(1, 4, '2026-11-24', 12000, 8.20, 'Walked to SM CDO - PASS');
+INSERT INTO challenge_participants (challenge_id, participant_id) VALUES (1,1),(1,2),(1,3),(1,4),(2,1),(2,3);
+INSERT INTO daily_logs (challenge_id, participant_id, user_id, log_date, steps, distance_km, notes, status) VALUES
+(1,1,2,'2026-09-01',4743,3.00,'Morning walk Divisoria','FAIL'),
+(1,2,3,'2026-09-01',12340,8.50,'Rio de Oro Sunset','PASS'),
+(1,3,2,'2026-09-02',10980,7.20,'Gaston Park','PASS'),
+(1,4,2,'2026-09-03',10450,7.00,'Divisoria','PASS');
