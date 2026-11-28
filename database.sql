@@ -1,5 +1,5 @@
 -- =====================================================
--- Lakad Lumina: Step Challenge Log
+-- Lakad Lumina: Step Challenge Log - FIXED
 -- Developer: Jerome Gabule (BSIT-3A)
 -- Organizer: Jerome Gabule
 -- Participants: Ireneo, Jonathan, Popoy, Lord
@@ -9,7 +9,6 @@
 CREATE DATABASE IF NOT EXISTS gabule_system
   CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE gabule_system;
-
 
 DROP TABLE IF EXISTS daily_logs;
 DROP TABLE IF EXISTS challenge_participants;
@@ -30,7 +29,7 @@ CREATE TABLE users (
 );
 
 -- =====================================================
---  PARTICIPANTS - 
+-- PARTICIPANTS
 -- =====================================================
 CREATE TABLE participants (
   id         INT AUTO_INCREMENT PRIMARY KEY,
@@ -43,7 +42,7 @@ CREATE TABLE participants (
 );
 
 -- =====================================================
---  CHALLENGES 
+-- CHALLENGES - FIXED DATES: 2026-01-01 to 2026-12-31
 -- =====================================================
 CREATE TABLE challenges (
   id          INT AUTO_INCREMENT PRIMARY KEY,
@@ -61,7 +60,7 @@ CREATE TABLE challenges (
 );
 
 -- =====================================================
--- TABLE 4: CHALLENGE_PARTICIPANTS - Kinsa ni-join
+-- TABLE 4: CHALLENGE_PARTICIPANTS
 -- =====================================================
 CREATE TABLE challenge_participants (
   id             INT AUTO_INCREMENT PRIMARY KEY,
@@ -74,8 +73,7 @@ CREATE TABLE challenge_participants (
 );
 
 -- =====================================================
--- TABLE 5: DAILY_LOGS - KEY FEATURE
--- Rule: 10000 = PASS, 1 log per day
+-- TABLE 5: DAILY_LOGS - 10000 = PASS, 1 log per day
 -- =====================================================
 CREATE TABLE daily_logs (
   id             INT AUTO_INCREMENT PRIMARY KEY,
@@ -95,30 +93,32 @@ CREATE TABLE daily_logs (
 );
 
 -- =====================================================
--- SAMPLE DATA - USERS
+-- SAMPLE DATA - USERS - FIXED: 5 users na tanan
 -- Passwords: admin@123 / student@123 (hashed)
 -- =====================================================
 INSERT INTO users (name, email, password, role) VALUES
   ('Jerome Gabule', 'admin@admin.com', '$2y$12$lUUxQ/nH34q4bpZ.5uNY8.rDDEu2ycAzXFl/NJCp9ygyny2ZpMMRu', 'Organizer'),
   ('Ireneo Dagatan', 'ireneodagatan@gmail.com', '$2y$12$fcBzzesZzsV7yMd7osRm8.UBeWyqzmZin8.PwakTm7a7topkAz87O', 'Participant'),
-  ('Jonathan Villanueva', 'jonathanvillanueva@gmail.com', '$2y$12$fcBzzesZzsV7yMd7osRm8.UBeWyqzmZin8.PwakTm7a7topkAz87O', 'Participant');
+  ('Jonathan Villanueva', 'jonathanvillanueva@gmail.com', '$2y$12$fcBzzesZzsV7yMd7osRm8.UBeWyqzmZin8.PwakTm7a7topkAz87O', 'Participant'),
+  ('Popoy Puasan', 'popoypuasan@gmail.com', '$2y$12$fcBzzesZzsV7yMd7osRm8.UBeWyqzmZin8.PwakTm7a7topkAz87O', 'Participant'),
+  ('Lord Bernales', 'lordbernales@gmail.com', '$2y$12$fcBzzesZzsV7yMd7osRm8.UBeWyqzmZin8.PwakTm7a7topkAz87O', 'Participant');
 
 -- =====================================================
--- SAMPLE DATA - PARTICIPANTS
+-- SAMPLE DATA - PARTICIPANTS - FIXED: naa nay user_id
 -- =====================================================
-INSERT INTO participants (name, email, student_id) VALUES
-  ('Ireneo Dagatan', 'ireneodagatan@gmail.com', '2026-0001'),
-  ('Jonathan Villanueva', 'jonathanvillanueva@gmail.com', '2026-0002'),
-  ('Popoy Puasan', 'popoypuasan@gmail.com', '2026-0003'),
-  ('Lord Bernales', 'lordbernales@gmail.com', '2026-0004');
+INSERT INTO participants (id, user_id, name, email, student_id) VALUES
+  (1, 2, 'Ireneo Dagatan', 'ireneodagatan@gmail.com', '2026-0001'),
+  (2, 3, 'Jonathan Villanueva', 'jonathanvillanueva@gmail.com', '2026-0002'),
+  (3, 4, 'Popoy Puasan', 'popoypuasan@gmail.com', '2026-0003'),
+  (4, 5, 'Lord Bernales', 'lordbernales@gmail.com', '2026-0004');
 
 -- =====================================================
--- SAMPLE DATA - CHALLENGES
+-- SAMPLE DATA - CHALLENGES - FIXED: Tibuok tuig na!
 -- =====================================================
 INSERT INTO challenges (title, description, location, distance_km, points, start_date, end_date, status, created_by) VALUES
-  ('Divisoria to Gaston Park Walk', 'Historic heart of CDO.', 'Downtown CDO', 2.50, 500, '2026-09-01', '2026-09-07', 'Active', 1),
-  ('Rio de Oro Boulevard Sunset Walk', 'Golden-hour walk along river.', 'Rio de Oro Blvd', 5.00, 800, '2026-09-01', '2026-09-14', 'Active', 1),
-  ('Uptown to Downtown Challenge', 'Ultimate CDO endurance walk.', 'Uptown - Downtown', 12.00, 1200, '2026-09-08', '2026-09-15', 'Upcoming', 1);
+  ('Divisoria to Gaston Park Walk', 'Historic heart of CDO.', 'Downtown CDO', 2.50, 500, '2026-01-01', '2026-12-31', 'Active', 1),
+  ('Rio de Oro Boulevard Sunset Walk', 'Golden-hour walk along river.', 'Rio de Oro Blvd', 5.00, 800, '2026-01-01', '2026-12-31', 'Active', 1),
+  ('Uptown to Downtown Challenge', 'Ultimate CDO endurance walk.', 'Uptown - Downtown', 12.00, 1200, '2026-01-01', '2026-12-31', 'Active', 1);
 
 -- =====================================================
 -- SAMPLE DATA - JOINS
@@ -128,11 +128,10 @@ INSERT INTO challenge_participants (challenge_id, participant_id) VALUES
   (2, 1), (2, 3);
 
 -- =====================================================
--- SAMPLE DATA - DAILY LOGS
--- 4743 = FAIL, 12340 = PASS, 10980 = PASS, 10450 = PASS
+-- SAMPLE DATA - DAILY LOGS - FIXED user_id
 -- =====================================================
 INSERT INTO daily_logs (challenge_id, participant_id, user_id, log_date, steps, distance_km, notes, status) VALUES
   (1, 1, 2, '2026-09-01', 4743, 3.00, 'Morning walk Divisoria', 'FAIL'),
   (1, 2, 3, '2026-09-01', 12340, 8.50, 'Rio de Oro Sunset', 'PASS'),
-  (1, 3, 2, '2026-09-02', 10980, 7.20, 'Gaston Park', 'PASS'),
-  (1, 4, 2, '2026-09-03', 10450, 7.00, 'Divisoria', 'PASS');
+  (1, 3, 4, '2026-09-02', 10980, 7.20, 'Gaston Park', 'PASS'),
+  (1, 4, 5, '2026-09-03', 10450, 7.00, 'Divisoria', 'PASS');

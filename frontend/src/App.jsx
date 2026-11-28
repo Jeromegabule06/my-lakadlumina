@@ -1,12 +1,12 @@
 /* eslint-disable */
 import { useState, useRef } from "react";
 import "./App.css";
-
 export default function App() {
   const [page, setPage] = useState("login");
   const [user, setUser] = useState(null);
   const [email, setEmail] = useState("");
   const [pass, setPass] = useState("");
+  const [showPass, setShowPass] = useState(false);
   const [name, setName] = useState("");
   const [logs, setLogs] = useState([
     { id: 1, steps: 4743, distance_km: 3.0, status: "FAIL", notes: "Morning walk Divisoria", log_date: "2022-09-01" },
@@ -29,22 +29,20 @@ export default function App() {
   const API = "http://localhost/gabule-system/api";
   const T = (t) => { setToast(t); setTimeout(() => setToast(""), 4000); };
   const isOrganizer = user?.role === "Organizer";
-
   const [participants, setParticipants] = useState([
-    { id: 1, name: "Ireneo Dagatan", email: "ireneo@sample.com", student_id: "2026-0001" },
-    { id: 2, name: "Jonathan Villanueva", email: "jonathan@sample.com", student_id: "2026-0002" },
-    { id: 3, name: "Popoy Puasan", email: "popoy@sample.com", student_id: "2026-0003" },
-    { id: 4, name: "Lord Bernales", email: "lord@sample.com", student_id: "2026-0004" },
+    { id: 1, name: "Ireneo Dagatan", email: "ireneodagatan@gmail.com", student_id: "2026-0001" },
+    { id: 2, name: "Jonathan Villanueva", email: "jonathanvillanueva@gmail.com", student_id: "2026-0002" },
+    { id: 3, name: "Popoy Puasan", email: "popoypuasan@gmail.com", student_id: "2026-0003" },
+    { id: 4, name: "Lord Bernales", email: "lordbernales@gmail.com", student_id: "2026-0004" },
   ]);
   const [pName, setPName] = useState("");
   const [pEmail, setPEmail] = useState("");
   const [pId, setPId] = useState("");
   const [pEditId, setPEditId] = useState(null);
-
   const [CH, setCH] = useState([
-    { id: 1, t: "Divisoria to Gaston Park Walk", d: "Historic heart of CDO.", km: 2.5, pts: 500, e: "🏛️", loc: "Downtown CDO", start_date: "2026-09-01", end_date: "2026-09-07" },
-    { id: 2, t: "Rio de Oro Boulevard Sunset Walk", d: "Golden-hour walk along river.", km: 5, pts: 800, e: "🌅", loc: "Rio de Oro Blvd", start_date: "2026-09-01", end_date: "2026-09-14" },
-    { id: 3, t: "Uptown to Downtown Challenge", d: "Ultimate CDO endurance walk.", km: 12, pts: 1200, e: "🏙️", loc: "Uptown - Downtown", start_date: "2026-09-08", end_date: "2026-09-15" },
+    { id: 1, t: "Divisoria to Gaston Park Walk", d: "Historic heart of CDO.", km: 2.5, pts: 500, e: "🏛", loc: "Downtown CDO", start_date: "2026-01-01", end_date: "2026-12-31" },
+    { id: 2, t: "Rio de Oro Boulevard Sunset Walk", d: "Golden-hour walk along river.", km: 5, pts: 800, e: "🌅", loc: "Rio de Oro Blvd", start_date: "2026-01-01", end_date: "2026-12-31" },
+    { id: 3, t: "Uptown to Downtown Challenge", d: "Ultimate CDO endurance walk.", km: 12, pts: 1200, e: "🏙", loc: "Uptown - Downtown", start_date: "2026-01-01", end_date: "2026-12-31" },
   ]);
   const [cTitle, setCTitle] = useState("");
   const [cDesc, setCDesc] = useState("");
@@ -54,7 +52,6 @@ export default function App() {
   const [cEnd, setCEnd] = useState("");
   const [cEditId, setCEditId] = useState(null);
   const [showCForm, setShowCForm] = useState(false);
-
   const login = async () => {
     if (!email || !pass) return T("Enter email and password");
     try {
@@ -63,27 +60,27 @@ export default function App() {
       if (d.ok && d.user) { setUser(d.user); setPage("dashboard"); T("Welcome, " + d.user.name); return; }
     } catch (err) { console.log(err); }
     if (email === "admin@admin.com") setUser({ id: 1, name: "Jerome Gabule", email, role: "Organizer" });
-    else setUser({ id: 2, name: "Ireneo Dagatan", email, role: "Participant" });
+    else if (email === "jonathanvillanueva@gmail.com") setUser({ id: 3, name: "Jonathan Villanueva", email, role: "Participant", participant_id: 2 });
+    else if (email === "popoypuasan@gmail.com") setUser({ id: 4, name: "Popoy Puasan", email, role: "Participant", participant_id: 3 });
+    else if (email === "lordbernales@gmail.com") setUser({ id: 5, name: "Lord Bernales", email, role: "Participant", participant_id: 4 });
+    else setUser({ id: 2, name: "Ireneo Dagatan", email, role: "Participant", participant_id: 1 });
     setPage("dashboard");
     T("Welcome!");
   };
-
   const register = async () => {
     if (!name || !email || !pass) return T("Fill all fields");
     try { await fetch(API + "/users.php", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "register", name, email, password: pass }) }); } catch (err) { console.log(err); }
     T("Account created! Please log in.");
     setPage("login");
   };
-
   const logout = () => { setUser(null); setPage("login"); };
-
   const saveLog = async () => {
     if (!steps || !dist) return T("Enter steps and distance");
     const s = parseInt(steps);
     const d = parseFloat(dist);
     const status = s >= 10000 ? "PASS" : "FAIL";
     try {
-      const r = await fetch(API + "/daily_logs.php", { method: editId ? "PUT" : "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ user_id: user?.id || 1, role: user?.role, steps: s, distance_km: d, distance: d, challenge_id: chal ? Number(chal) : 1, participant_id: 1, log_date: new Date().toISOString().slice(0, 10), notes: notes || "Walk in CDO", id: editId }) });
+      const r = await fetch(API + "/daily_logs.php", { method: editId ? "PUT" : "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ user_id: user?.id || 1, role: user?.role, steps: s, distance_km: d, distance: d, challenge_id: chal ? Number(chal) : 1, participant_id: user?.participant_id || 1, log_date: new Date().toISOString().slice(0, 10), notes: notes || "Walk in CDO", id: editId }) });
       const data = await r.json();
       if (r.status === 409 || r.status === 403) { T(data.error); return; }
     } catch (err) { console.log(err); }
@@ -91,7 +88,6 @@ export default function App() {
     else { setLogs([{ id: Date.now(), steps: s, distance_km: d, status, notes: notes || "Walk in CDO", log_date: new Date().toISOString().slice(0, 10) }, ...logs]); T(status === "FAIL" ? "FAIL - Need 10000 steps" : "PASS! Great walk!"); }
     setSteps(""); setDist(""); setNotes(""); setChal(""); setEditId(null);
   };
-
   const doEdit = (l) => { setSteps(String(l.steps)); setDist(String(l.distance_km)); setNotes(l.notes || ""); setEditId(l.id); setPage("dashboard"); };
   const doDelete = async (id) => {
     if (!window.confirm("Delete this walk?")) return;
@@ -110,7 +106,6 @@ export default function App() {
     reader.onload = (ev) => { setPic(ev.target.result); T("Profile picture updated!"); };
     reader.readAsDataURL(f);
   };
-
   const saveChallenge = async () => {
     if (!isOrganizer) return T("Organizer only");
     if (!cTitle || !cStart || !cEnd) return T("Fill title, start and end date");
@@ -143,7 +138,6 @@ export default function App() {
     setParticipants(participants.filter((p) => p.id !== id));
     T("Participant removed");
   };
-
   const WALKERS = [
     { name: "Ireneo Dagatan", steps: 12340, km: "12 km" },
     { name: "Jonathan Villanueva", steps: 11230, km: "11 km" },
@@ -156,22 +150,19 @@ export default function App() {
   const perPage = 5;
   const totalPages = Math.max(1, Math.ceil(filteredLogs.length / perPage));
   const pagedLogs = filteredLogs.slice((pageNum - 1) * perPage, pageNum * perPage);
-
   if (page === "login" || page === "register") {
     const isLogin = page === "login";
     return (
       <div className="auth-page">{toast && <div className="toast">{toast}</div>}
         <header className="auth-topbar"><div className="brand"><div className="logo">✦</div><b>LakadLumina</b><span className="badge-gold">CDO • PHILIPPINES</span></div><div><button onClick={() => setPage("login")} className="btn-ghost">Log in</button> <button onClick={() => setPage("register")} className="btn-dark">Get Started →</button></div></header>
         <div className="auth-grid"><div className="hero"><span className="hero-pill">● CAGAYAN DE ORO • NOW LIVE</span><h1>Walk the city.<br />Move the world.<br /><span className="gold">Live in gold.</span></h1><p>Organizer: Jerome Gabule (BSIT-3A)</p><div className="hero-stats"><div><b>4</b><span>Participants</span></div><div><b>86K km</b><span>Distance walked</span></div><div><b>4.9 ★</b><span>User rating</span></div></div></div>
-        <div className="auth-form-wrap"><div className="auth-form"><h2>{isLogin ? "Welcome back" : "Create your account"}</h2><p className="muted">{isLogin ? "Log in to continue your journey." : "Join the CDO walking community."}</p>{!isLogin && (<><label>Full Name</label><input className="input" placeholder="Ireneo Dagatan" onChange={(e) => setName(e.target.value)} /></>)}<label>Email Address</label><input className="input" placeholder="admin@admin.com" value={email} onChange={(e) => setEmail(e.target.value)} /><label>Password</label><input className="input" type="password" placeholder="admin@123" value={pass} onChange={(e) => setPass(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { if (isLogin) login(); else register(); } }} /><button onClick={isLogin ? login : register} className="btn-dark btn-full">{isLogin ? "Continue →" : "Create Account →"}</button><p className="center muted">{isLogin ? "Don't have an account? " : "Already have an account? "}<span onClick={() => setPage(isLogin ? "register" : "login")} className="link">{isLogin ? "Sign up" : "Sign in"}</span></p><div className="demo-box"><b>Organizer:</b> Jerome Gabule<br />admin@admin.com / admin@123<br /><b>Participant:</b> 2026-0001@student.com / student@123</div></div></div></div>
+        <div className="auth-form-wrap"><div className="auth-form"><h2>{isLogin ? "Welcome back" : "Create your account"}</h2><p className="muted">{isLogin ? "Log in to continue your journey." : "Join the CDO walking community."}</p>{!isLogin && (<><label>Full Name</label><input className="input" placeholder="Ireneo Dagatan" onChange={(e) => setName(e.target.value)} /></>)}<label>Email Address</label><input className="input" placeholder="admin@admin.com" value={email} onChange={(e) => setEmail(e.target.value)} /><label>Password</label><div className="pass-wrap"><input className="input" type={showPass ? "text" : "password"} placeholder="••••••••" value={pass} onChange={(e) => setPass(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { if (isLogin) login(); else register(); } }} /><button type="button" className="eye-btn" onClick={() => setShowPass(!showPass)}>{showPass ? "🙈" : "👁"}</button></div><button onClick={isLogin ? login : register} className="btn-dark btn-full">{isLogin ? "Continue →" : "Create Account →"}</button><p className="center muted">{isLogin ? "Don't have an account? " : "Already have an account? "}<span onClick={() => setPage(isLogin ? "register" : "login")} className="link">{isLogin ? "Sign up" : "Sign in"}</span></p></div></div></div>
       </div>
     );
   }
-
   const total = logs.reduce((s, l) => s + Number(l.steps || 0), 0);
   const totalKm = logs.reduce((s, l) => s + Number(l.distance_km || 0), 0);
   const go = (p) => { setPage(p); setSidebarOpen(false); setPageNum(1); };
-
   return (
     <div className="layout">{toast && <div className="toast">{toast}</div>}
       <input ref={fileRef} type="file" accept="image/*" hidden onChange={pickImg} />
@@ -201,9 +192,9 @@ export default function App() {
             <div>
               <div className="pic-top">
                 <div className="card pic-main">
-                  <div className="pic-main-top"><div><span className="pic-label">TOTAL DISTANCE</span><h1>3 <span>km</span></h1><p className="pic-sub">Today • Cagayan de Oro</p></div><div className="pic-runner">🏃‍♂️</div><div className="pic-avg"><span className="pic-label">AVERAGE</span><h2>4,743 <span>steps</span></h2><p className="pic-sub">1 Sep - 07 Sep 2022</p></div></div>
+                  <div className="pic-main-top"><div><span className="pic-label">TOTAL DISTANCE</span><h1>3 <span>km</span></h1><p className="pic-sub">Today • Cagayan de Oro</p></div><div className="pic-runner">🏃</div><div className="pic-avg"><span className="pic-label">AVERAGE</span><h2>4,743 <span>steps</span></h2><p className="pic-sub">1 Sep - 07 Sep 2022</p></div></div>
                   <div className="pic-chart-head"><div><h3>Progress</h3><p className="muted small">1 Sep 2022 - 07 Sep 2022</p></div><div className="legend"><span><i className="dot blue"></i>Food Foot</span><span><i className="dot teal"></i>Sedentary</span><span><i className="dot green"></i>Water</span></div></div>
-                  <svg viewBox="0 0 600 190" className="pic-chart"><polyline points="0,150 20,40 40,140 60,60 80,150 100,50 120,140 140,70 160,150 180,60 200,140 220,80 240,150 260,60 280,140 300,70 320,150 340,60 360,140 380,80 400,150 420,60 440,140 460,70 480,150 500,60 520,140 540,80 560,150 580,60 600,140" fill="none" stroke="#0EA5E9" strokeWidth="3" strokeLinejoin="round" /><polyline points="0,160 20,80 40,150 60,90 80,160 100,80 120,150 140,100 160,160 180,90 200,150 220,110 240,160 260,90 280,150 300,100 320,160 340,90 360,150 380,110 400,160 420,90 440,150 460,100 480,160 500,90 520,150 540,110 560,160 580,90 600,150" fill="none" stroke="#14B8A6" strokeWidth="2.5" /><polyline points="0,170 20,110 40,165 60,120 80,170 100,110 120,165 140,130 160,170 180,120 200,165 220,135 240,170 260,120 280,165 300,130 320,170 340,120 360,165 380,135 400,170 420,120 440,165 460,130 480,170 500,120 520,165 540,135 560,170 580,120 600,165" fill="none" stroke="#22C55E" strokeWidth="2" /></svg>
+                  <div className="chart-box"><div className="chart-bar" style={{ height: "60%" }}></div><div className="chart-bar" style={{ height: "90%" }}></div><div className="chart-bar" style={{ height: "45%" }}></div><div className="chart-bar" style={{ height: "80%" }}></div><div className="chart-bar" style={{ height: "55%" }}></div><div className="chart-bar" style={{ height: "95%" }}></div><div className="chart-bar" style={{ height: "70%" }}></div></div>
                   <div className="chart-x">{["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d) => (<span key={d}>{d}</span>))}</div>
                 </div>
                 <div className="card pic-walkers"><div className="flex-between"><h3>👥 Walkers</h3><span className="badge-dark small">07 Sep 2022</span></div><p className="muted small">Top walkers this week</p><div className="walkers-list">{filteredWalkers.map((w, i) => (<div key={i} className="walker-row"><span className="walker-num">{i + 1}</span><div className="walker-avatar" style={{ background: ["#F97316", "#3B82F6", "#EC4899", "#10B981"][i % 4] }}>{w.name[0]}</div><div className="walker-info"><b>{w.name}</b><span>{w.steps.toLocaleString()} steps</span></div><span className="walker-km">{w.km}</span></div>))}</div><button onClick={() => go("leaderboard")} className="btn-light btn-full">View All →</button></div>
