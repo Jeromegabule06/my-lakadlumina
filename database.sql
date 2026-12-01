@@ -6,9 +6,8 @@
 -- Database: gabule_system
 -- =====================================================
 
-CREATE DATABASE IF NOT EXISTS gabule_system
-  CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-USE gabule_system;
+-- NOTE (FIXED for staging): No CREATE DATABASE / USE lines.
+-- The server picks your database. Do NOT add them back.
 
 DROP TABLE IF EXISTS daily_logs;
 DROP TABLE IF EXISTS challenge_participants;
