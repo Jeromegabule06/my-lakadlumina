@@ -1,23 +1,34 @@
-// One place for all calls to your PHP API.
-// ALWAYS use relative paths that start with /api/ so the same code works:
-//   - locally   (Vite forwards /api to XAMPP, see vite.config.js)
-//   - staging   (https://<you>-dev.aws-deployhost.online/api/...)
-//   - production(https://<you>.aws-deployhost.online/api/...)
-// Never hard-code http://localhost/... in your React code.
+// One place for every request to the PHP API.
+// Always a relative /api path: Vite forwards it to XAMPP locally (see vite.config.js),
+// and on staging/production /api is on the same domain. Never hard-code http://localhost.
+// credentials: 'include' sends the PHP session cookie, so the server knows who is logged in.
+const BASE = '/api';
 
-async function request(path, options = {}) {
-  const res = await fetch(`/api/${path}`, {
-    headers: { 'Content-Type': 'application/json' },
-    ...options,
-  })
-  const data = await res.json().catch(() => ({}))
-  if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`)
-  return data
+export class ApiError extends Error {
+  constructor(message, status) {
+    super(message);
+    this.status = status;
+  }
 }
 
-export const api = {
-  get: (path) => request(path),
-  post: (path, body) => request(path, { method: 'POST', body: JSON.stringify(body) }),
-  put: (path, body) => request(path, { method: 'PUT', body: JSON.stringify(body) }),
-  del: (path) => request(path, { method: 'DELETE' }),
+export async function api(file, { method = 'GET', body, params } = {}) {
+  const clean = Object.entries(params || {}).filter(([, v]) => v !== '' && v != null);
+  const qs = clean.length ? '?' + new URLSearchParams(clean) : '';
+  let res;
+  try {
+    res = await fetch(`${BASE}/${file}${qs}`, {
+      method,
+      credentials: 'include',
+      headers: body ? { 'Content-Type': 'application/json' } : undefined,
+      body: body ? JSON.stringify(body) : undefined,
+    });
+  } catch {
+    throw new ApiError('Cannot reach the server. Is XAMPP running?', 0);
+  }
+  let json = null;
+  try { json = await res.json(); } catch { /* PHP sent something that is not JSON */ }
+  if (!res.ok || json?.ok === false) {
+    throw new ApiError(json?.error || `Request failed (${res.status})`, res.status);
+  }
+  return json;
 }

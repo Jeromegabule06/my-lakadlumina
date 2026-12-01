@@ -1,230 +1,284 @@
-/* eslint-disable */
-import { useState, useRef } from "react";
-import "./App.css";
+import { useState, useEffect } from 'react';
+import './App.css';
+import { api } from './api';
+
+const GOAL = 10000;
+const today = () => new Date().toLocaleDateString('en-CA');
+
+// ===== DEMO ACCOUNTS — 1 tap fills the form and logs in via your real login.php =====
+// IMPORTANT: create these 2 users in your database first (SQL below this file / in chat).
+// Organizer must have role='organizer', Participant role='participant'.
+const DEMO_ACCOUNTS = [
+  { key: 'organizer', emoji: '👑', name: 'Jerome Gabule', role: 'ORGANIZER', email: 'admin@admin.com', password: 'admin@123', desc: 'Create challenges • Manage walkers' },
+  { key: 'participant', emoji: '🚶', name: 'Ireneo Dagatan', role: 'PARTICIPANT', email: 'ireneodagatan@gmail.com', password: 'student@123', desc: 'Sample participant' },
+];
+const WORLD = [
+  { flag: '🇵🇭', city: 'Manila', walkers: '12,480' },
+  { flag: '🇯🇵', city: 'Tokyo', walkers: '8,210' },
+  { flag: '🇦🇪', city: 'Dubai', walkers: '6,340' },
+  { flag: '🇬🇧', city: 'London', walkers: '5,120' },
+  { flag: '🇺🇸', city: 'New York', walkers: '4,890' },
+];
+
+function weeklySteps(logs) {
+  const now = new Date();
+  const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7));
+  const totals = [0, 0, 0, 0, 0, 0, 0];
+  logs.forEach((l) => {
+    const [y, m, d] = String(l.log_date).split('-').map(Number);
+    const diff = Math.round((new Date(y, m - 1, d) - monday) / 86400000);
+    if (diff >= 0 && diff < 7) totals[diff] += parseInt(l.steps) || 0;
+  });
+  return totals;
+}
+
+function Pager({ meta, page, setPage }) {
+  const pages = Math.max(1, Math.ceil((meta?.total || 0) / (meta?.limit || 20)));
+  if (pages <= 1) return null;
+  return (
+    <div className="pager">
+      <button className="btn-light" disabled={page <= 1} onClick={() => setPage(page - 1)}>← Prev</button>
+      <span className="muted">Page {page} of {pages}</span>
+      <button className="btn-light" disabled={page >= pages} onClick={() => setPage(page + 1)}>Next →</button>
+    </div>
+  );
+}
+
 export default function App() {
-  const [page, setPage] = useState("login");
   const [user, setUser] = useState(null);
-  const [email, setEmail] = useState("");
-  const [pass, setPass] = useState("");
+  const [booting, setBooting] = useState(true);
+  const [view, setView] = useState('login');
+  const [tab, setTab] = useState('dashboard');
+  const [auth, setAuth] = useState({ name: '', email: '', password: '' });
   const [showPass, setShowPass] = useState(false);
-  const [name, setName] = useState("");
-  const [logs, setLogs] = useState([
-    { id: 1, steps: 4743, distance_km: 3.0, status: "FAIL", notes: "Morning walk Divisoria", log_date: "2022-09-01" },
-    { id: 2, steps: 12340, distance_km: 8.5, status: "PASS", notes: "Rio de Oro Sunset", log_date: "2022-09-03" },
-    { id: 3, steps: 10980, distance_km: 7.2, status: "PASS", notes: "Gaston Park", log_date: "2022-09-05" },
-  ]);
-  const [steps, setSteps] = useState("");
-  const [dist, setDist] = useState("");
-  const [notes, setNotes] = useState("");
-  const [chal, setChal] = useState("");
-  const [editId, setEditId] = useState(null);
-  const [toast, setToast] = useState("");
-  const [search, setSearch] = useState("");
-  const [pic, setPic] = useState("");
-  const [modal, setModal] = useState(false);
-  const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [joined, setJoined] = useState([1]);
-  const [pageNum, setPageNum] = useState(1);
-  const fileRef = useRef(null);
-  const API = "http://localhost/gabule-system/api";
-  const T = (t) => { setToast(t); setTimeout(() => setToast(""), 4000); };
-  const isOrganizer = user?.role === "Organizer";
-  const [participants, setParticipants] = useState([
-    { id: 1, name: "Ireneo Dagatan", email: "ireneodagatan@gmail.com", student_id: "2026-0001" },
-    { id: 2, name: "Jonathan Villanueva", email: "jonathanvillanueva@gmail.com", student_id: "2026-0002" },
-    { id: 3, name: "Popoy Puasan", email: "popoypuasan@gmail.com", student_id: "2026-0003" },
-    { id: 4, name: "Lord Bernales", email: "lordbernales@gmail.com", student_id: "2026-0004" },
-  ]);
-  const [pName, setPName] = useState("");
-  const [pEmail, setPEmail] = useState("");
-  const [pId, setPId] = useState("");
-  const [pEditId, setPEditId] = useState(null);
-  const [CH, setCH] = useState([
-    { id: 1, t: "Divisoria to Gaston Park Walk", d: "Historic heart of CDO.", km: 2.5, pts: 500, e: "🏛", loc: "Downtown CDO", start_date: "2026-01-01", end_date: "2026-12-31" },
-    { id: 2, t: "Rio de Oro Boulevard Sunset Walk", d: "Golden-hour walk along river.", km: 5, pts: 800, e: "🌅", loc: "Rio de Oro Blvd", start_date: "2026-01-01", end_date: "2026-12-31" },
-    { id: 3, t: "Uptown to Downtown Challenge", d: "Ultimate CDO endurance walk.", km: 12, pts: 1200, e: "🏙", loc: "Uptown - Downtown", start_date: "2026-01-01", end_date: "2026-12-31" },
-  ]);
-  const [cTitle, setCTitle] = useState("");
-  const [cDesc, setCDesc] = useState("");
-  const [cLoc, setCLoc] = useState("");
-  const [cKm, setCKm] = useState("");
-  const [cStart, setCStart] = useState("");
-  const [cEnd, setCEnd] = useState("");
-  const [cEditId, setCEditId] = useState(null);
-  const [showCForm, setShowCForm] = useState(false);
-  const login = async () => {
-    if (!email || !pass) return T("Enter email and password");
+  const [msg, setMsg] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [sidebar, setSidebar] = useState(false);
+  const [q, setQ] = useState('');
+  const [page, setPage] = useState(1);
+  const [tick, setTick] = useState(0);
+  const [cid, setCid] = useState(0);
+  const [chs, setChs] = useState({ data: [] });
+  const [board, setBoard] = useState([]);
+  const [logs, setLogs] = useState({ data: [], total: 0, total_steps: 0 });
+  const [people, setPeople] = useState({ data: [] });
+  const [steps, setSteps] = useState('');
+  const [note, setNote] = useState(''); // ADD ONLY — notes input for Log your steps
+  const [logDate, setLogDate] = useState(today());
+  const [editLog, setEditLog] = useState(null);
+  const [chForm, setChForm] = useState(null);
+  const [pForm, setPForm] = useState(null);
+  const [tempPw, setTempPw] = useState(null);
+  const [demoKey, setDemoKey] = useState('organizer');
+  // ===== PROFILE IMAGE-PICKER (top-right, like screenshot) — saved in browser, no backend change =====
+  const [avatarUrl, setAvatarUrl] = useState(() => { try { return localStorage.getItem('lakad-avatar') || ''; } catch { return ''; } });
+  const onPickAvatar = (e) => { const f = e.target.files && e.target.files[0]; if (!f) return; const rd = new FileReader(); rd.onload = () => { const url = rd.result; setAvatarUrl(url); try { localStorage.setItem('lakad-avatar', url); } catch {} }; rd.readAsDataURL(f); };
+
+  const isOrg = String(user?.role || '').toLowerCase() === 'organizer';
+  const refresh = () => setTick((t) => t + 1);
+  const onErr = (e) => { setMsg(e.message); if (e.status === 401) { setUser(null); setView('login'); } };
+  const run = async (fn, ok) => {
+    setBusy(true);
+    try { const r = await fn(); if (ok) setMsg(typeof ok === 'function' ? ok(r) : ok); refresh(); return r; }
+    catch (e) { onErr(e); } finally { setBusy(false); }
+  };
+  const go = (t) => { setTab(t); setQ(''); setPage(1); setSidebar(false); };
+
+  useEffect(() => { if (!msg) return; const t = setTimeout(() => setMsg(''), 4500); return () => clearTimeout(t); }, [msg]);
+  useEffect(() => { api('users.php', { params: { me: 1 } }).then((j) => { setUser(j.user); setView('app'); }).catch(() => {}).finally(() => setBooting(false)); }, []);
+  useEffect(() => {
+    if (!user) return; const on = tab === 'challenges';
+    api('challenges.php', { params: { search: on ? q : '', page: on ? page : 1 } }).then((j) => { setChs(j); setCid((c) => c || (j.data.find((x) => x.joined) || j.data[0])?.id || 0); }).catch(onErr);
+  }, [user, tab, q, page, tick]);
+  useEffect(() => { if (!user || !cid) return; api('leaderboard.php', { params: { challenge_id: cid } }).then((j) => setBoard(j.data)).catch(onErr); }, [user, cid, tick]);
+  useEffect(() => {
+    if (!user || !cid || !['logs', 'dashboard'].includes(tab)) return; const on = tab === 'logs';
+    api('daily_logs.php', { params: { challenge_id: cid, search: on ? q : '', page: on ? page : 1 } }).then(setLogs).catch(onErr);
+  }, [user, cid, tab, q, page, tick]);
+  useEffect(() => { if (!isOrg || tab !== 'participants') return; api('participants.php', { params: { search: q, page } }).then(setPeople).catch(onErr); }, [isOrg, tab, q, page, tick]);
+
+  const submitAuth = async (e, override) => {
+    e?.preventDefault();
+    const creds = override || auth;
+    setBusy(true); setMsg('');
     try {
-      const r = await fetch(API + "/users.php", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "login", email, password: pass }) });
-      const d = await r.json();
-      if (d.ok && d.user) { setUser(d.user); setPage("dashboard"); T("Welcome, " + d.user.name); return; }
-    } catch (err) { console.log(err); }
-    if (email === "admin@admin.com") setUser({ id: 1, name: "Jerome Gabule", email, role: "Organizer" });
-    else if (email === "jonathanvillanueva@gmail.com") setUser({ id: 3, name: "Jonathan Villanueva", email, role: "Participant", participant_id: 2 });
-    else if (email === "popoypuasan@gmail.com") setUser({ id: 4, name: "Popoy Puasan", email, role: "Participant", participant_id: 3 });
-    else if (email === "lordbernales@gmail.com") setUser({ id: 5, name: "Lord Bernales", email, role: "Participant", participant_id: 4 });
-    else setUser({ id: 2, name: "Ireneo Dagatan", email, role: "Participant", participant_id: 1 });
-    setPage("dashboard");
-    T("Welcome!");
+      if (view === 'login') {
+        const j = await api('login.php', { method: 'POST', body: { email: creds.email, password: creds.password } });
+        setCid(0); setTab('dashboard'); setUser(j.user); setView('app');
+      } else {
+        await api('users.php', { method: 'POST', body: { action: 'register', ...creds } });
+        setMsg('Registered! You can log in now.'); setView('login');
+      }
+    } catch (err) { setMsg(err.message); }
+    setBusy(false);
   };
-  const register = async () => {
-    if (!name || !email || !pass) return T("Fill all fields");
-    try { await fetch(API + "/users.php", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "register", name, email, password: pass }) }); } catch (err) { console.log(err); }
-    T("Account created! Please log in.");
-    setPage("login");
+
+  // 1-tap demo login: fill form + submit through your REAL login.php
+  const useDemo = (acc) => {
+    setDemoKey(acc.key);
+    setAuth({ name: acc.name, email: acc.email, password: acc.password });
+    setView('login');
+    submitAuth(null, { email: acc.email, password: acc.password });
   };
-  const logout = () => { setUser(null); setPage("login"); };
-  const saveLog = async () => {
-    if (!steps || !dist) return T("Enter steps and distance");
-    const s = parseInt(steps);
-    const d = parseFloat(dist);
-    const status = s >= 10000 ? "PASS" : "FAIL";
-    try {
-      const r = await fetch(API + "/daily_logs.php", { method: editId ? "PUT" : "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ user_id: user?.id || 1, role: user?.role, steps: s, distance_km: d, distance: d, challenge_id: chal ? Number(chal) : 1, participant_id: user?.participant_id || 1, log_date: new Date().toISOString().slice(0, 10), notes: notes || "Walk in CDO", id: editId }) });
-      const data = await r.json();
-      if (r.status === 409 || r.status === 403) { T(data.error); return; }
-    } catch (err) { console.log(err); }
-    if (editId) { setLogs(logs.map((l) => l.id === editId ? { ...l, steps: s, distance_km: d, status, notes } : l)); T("Walk updated!"); }
-    else { setLogs([{ id: Date.now(), steps: s, distance_km: d, status, notes: notes || "Walk in CDO", log_date: new Date().toISOString().slice(0, 10) }, ...logs]); T(status === "FAIL" ? "FAIL - Need 10000 steps" : "PASS! Great walk!"); }
-    setSteps(""); setDist(""); setNotes(""); setChal(""); setEditId(null);
+
+  const logout = async () => {
+    try { await api('users.php', { method: 'POST', body: { action: 'logout' } }); } catch {}
+    setUser(null); setView('login'); setCid(0); setAuth({ name: '', email: '', password: '' }); setMsg('');
   };
-  const doEdit = (l) => { setSteps(String(l.steps)); setDist(String(l.distance_km)); setNotes(l.notes || ""); setEditId(l.id); setPage("dashboard"); };
-  const doDelete = async (id) => {
-    if (!window.confirm("Delete this walk?")) return;
-    try { await fetch(API + "/daily_logs.php", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, user_id: user?.id, role: user?.role }) }); } catch (err) { console.log(err); }
-    setLogs(logs.filter((l) => l.id !== id));
-    T("Walk deleted");
-  };
-  const doJoin = (id) => {
-    if (joined.includes(id)) { setJoined(joined.filter((x) => x !== id)); T("Left challenge"); }
-    else { setJoined([...joined, id]); T("Joined challenge!"); }
-  };
-  const pickImg = (e) => {
-    const f = e.target.files ? e.target.files[0] : null;
-    if (!f) return;
-    const reader = new FileReader();
-    reader.onload = (ev) => { setPic(ev.target.result); T("Profile picture updated!"); };
-    reader.readAsDataURL(f);
-  };
-  const saveChallenge = async () => {
-    if (!isOrganizer) return T("Organizer only");
-    if (!cTitle || !cStart || !cEnd) return T("Fill title, start and end date");
-    const payload = { title: cTitle, description: cDesc, location: cLoc, distance_km: parseFloat(cKm || 0), points: 500, start_date: cStart, end_date: cEnd, role: "Organizer", created_by: user?.id, id: cEditId };
-    try { await fetch(API + "/challenges.php", { method: cEditId ? "PUT" : "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) }); } catch (err) { console.log(err); }
-    if (cEditId) setCH(CH.map((c) => c.id === cEditId ? { ...c, t: cTitle, d: cDesc, loc: cLoc, km: parseFloat(cKm || 0), start_date: cStart, end_date: cEnd } : c));
-    else setCH([...CH, { id: Date.now(), t: cTitle, d: cDesc, loc: cLoc, km: parseFloat(cKm || 0), pts: 500, e: "🏆", start_date: cStart, end_date: cEnd }]);
-    setCTitle(""); setCDesc(""); setCLoc(""); setCKm(""); setCStart(""); setCEnd(""); setCEditId(null); setShowCForm(false);
-    T("Challenge saved!");
-  };
-  const editChallenge = (c) => { setCTitle(c.t); setCDesc(c.d); setCLoc(c.loc); setCKm(String(c.km)); setCStart(c.start_date); setCEnd(c.end_date); setCEditId(c.id); setShowCForm(true); };
-  const deleteChallenge = async (id) => {
-    if (!window.confirm("Delete this challenge?")) return;
-    try { await fetch(API + "/challenges.php", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, role: "Organizer" }) }); } catch (err) { console.log(err); }
-    setCH(CH.filter((c) => c.id !== id));
-    T("Challenge deleted");
-  };
-  const saveParticipant = async () => {
-    if (!isOrganizer) return T("Organizer only");
-    if (!pName || !pEmail) return T("Fill name and email");
-    try { await fetch(API + "/participants.php", { method: pEditId ? "PUT" : "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: pName, email: pEmail, student_id: pId, role: "Organizer", id: pEditId }) }); } catch (err) { console.log(err); }
-    if (pEditId) setParticipants(participants.map((p) => p.id === pEditId ? { ...p, name: pName, email: pEmail, student_id: pId } : p));
-    else setParticipants([...participants, { id: Date.now(), name: pName, email: pEmail, student_id: pId }]);
-    setPName(""); setPEmail(""); setPId(""); setPEditId(null);
-    T("Participant saved!");
-  };
-  const deleteParticipant = async (id) => {
-    if (!window.confirm("Remove this participant?")) return;
-    try { await fetch(API + "/participants.php", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, role: "Organizer" }) }); } catch (err) { console.log(err); }
-    setParticipants(participants.filter((p) => p.id !== id));
-    T("Participant removed");
-  };
-  const WALKERS = [
-    { name: "Ireneo Dagatan", steps: 12340, km: "12 km" },
-    { name: "Jonathan Villanueva", steps: 11230, km: "11 km" },
-    { name: "Popoy Puasan", steps: 10980, km: "12 km" },
-    { name: "Lord Bernales", steps: 10450, km: "11 km" },
-  ];
-  const filteredWalkers = WALKERS.filter((w) => w.name.toLowerCase().includes(search.toLowerCase()));
-  const filteredLogs = logs.filter((l) => (l.notes || "").toLowerCase().includes(search.toLowerCase()));
-  const filteredParticipants = participants.filter((p) => p.name.toLowerCase().includes(search.toLowerCase()) || p.email.toLowerCase().includes(search.toLowerCase()));
-  const perPage = 5;
-  const totalPages = Math.max(1, Math.ceil(filteredLogs.length / perPage));
-  const pagedLogs = filteredLogs.slice((pageNum - 1) * perPage, pageNum * perPage);
-  if (page === "login" || page === "register") {
-    const isLogin = page === "login";
+
+  const joinChallenge = (id) => run(() => api('challenges.php', { method: 'PUT', body: { id, action: 'join' } }), 'You joined the challenge.');
+  const saveLog = (e) => { e.preventDefault(); run(async () => { const j = await api('daily_logs.php', { method: 'POST', body: { challenge_id: cid, log_date: logDate, steps: Number(steps), notes: note } }); setSteps(''); setNote(''); return j; }, (j) => `Log saved: ${j.status} (${j.status === 'PASS' ? '10,000 steps or more' : 'under 10,000 steps'})`); };
+  const updateLog = () => run(async () => { await api('daily_logs.php', { method: 'PUT', body: { id: editLog.id, steps: Number(editLog.steps), notes: editLog.notes || '' } }); setEditLog(null); }, 'Log updated.');
+  const deleteLog = (l) => { if (window.confirm(`Delete the log for ${l.log_date}?`)) run(() => api('daily_logs.php', { method: 'DELETE', body: { id: l.id } }), 'Log deleted.'); };
+  const saveChallenge = (e) => { e.preventDefault(); run(async () => { await api('challenges.php', { method: chForm.id ? 'PUT' : 'POST', body: chForm }); setChForm(null); }, chForm.id ? 'Challenge updated.' : 'Challenge created.'); };
+  const deleteChallenge = (c) => { if (!window.confirm(`Delete "${c.title}"? Its joins and logs are deleted too.`)) return; run(async () => { await api('challenges.php', { method: 'DELETE', body: { id: c.id } }); if (String(c.id) === String(cid)) setCid(0); }, 'Challenge deleted.'); };
+  const saveParticipant = (e) => { e.preventDefault(); run(async () => { const j = await api('participants.php', { method: pForm.id ? 'PUT' : 'POST', body: pForm }); if (j.temp_password) setTempPw({ name: pForm.name, pw: j.temp_password }); setPForm(null); }, pForm.id ? 'Participant updated.' : 'Participant added.'); };
+  const deleteParticipant = (p) => { if (window.confirm(`Delete ${p.name}? Their logs and login are deleted too.`)) run(() => api('participants.php', { method: 'DELETE', body: { id: p.id } }), 'Participant deleted.'); };
+
+  const cur = chs.data.find((c) => String(c.id) === String(cid));
+  const mine = logs.data.filter((l) => String(l.user_id) === String(user?.id));
+  const todayLog = mine.find((l) => l.log_date === today());
+  const myRankIdx = board.findIndex((r) => String(r.user_id) === String(user?.id));
+  const week = weeklySteps(mine);
+  const canLog = !isOrg && cur && cur.status === 'Active' && cur.joined;
+  const picker = (<select className="input" value={cid} onChange={(e) => { setCid(Number(e.target.value)); setPage(1); }}>{chs.data.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}</select>);
+
+  if (booting) return null;
+
+  if (view !== 'app') {
+    const isLogin = view === 'login';
     return (
-      <div className="auth-page">{toast && <div className="toast">{toast}</div>}
-        <header className="auth-topbar"><div className="brand"><div className="logo">✦</div><b>LakadLumina</b><span className="badge-gold">CDO • PHILIPPINES</span></div><div><button onClick={() => setPage("login")} className="btn-ghost">Log in</button> <button onClick={() => setPage("register")} className="btn-dark">Get Started →</button></div></header>
-        <div className="auth-grid"><div className="hero"><span className="hero-pill">● CAGAYAN DE ORO • NOW LIVE</span><h1>Walk the city.<br />Move the world.<br /><span className="gold">Live in gold.</span></h1><p>Walk together. Grow stronger. Explore CDO.</p><div className="hero-stats"><div><b>4</b><span>Participants</span></div><div><b>86K km</b><span>Distance walked</span></div><div><b>4.9 ★</b><span>User rating</span></div></div></div>
-        <div className="auth-form-wrap"><div className="auth-form"><h2>{isLogin ? "Welcome back" : "Create your account"}</h2><p className="muted">{isLogin ? "Log in to continue your journey." : "Join the CDO walking community."}</p>{!isLogin && (<><label>Full Name</label><input className="input" placeholder="Ireneo Dagatan" onChange={(e) => setName(e.target.value)} /></>)}<label>Email Address</label><input className="input" placeholder="admin@admin.com" value={email} onChange={(e) => setEmail(e.target.value)} /><label>Password</label><div className="pass-wrap"><input className="input" type={showPass ? "text" : "password"} placeholder="••••••••" value={pass} onChange={(e) => setPass(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { if (isLogin) login(); else register(); } }} /><button type="button" className="eye-btn" onClick={() => setShowPass(!showPass)}>{showPass ? "🙈" : "👁"}</button></div><button onClick={isLogin ? login : register} className="btn-dark btn-full">{isLogin ? "Continue →" : "Create Account →"}</button><p className="center muted">{isLogin ? "Don't have an account? " : "Already have an account? "}<span onClick={() => setPage(isLogin ? "register" : "login")} className="link">{isLogin ? "Sign up" : "Sign in"}</span></p></div></div></div>
+      <div className="auth-page">
+        <div className="auth-topbar">
+          <div className="brand"><div className="logo">🚶</div><div className="brand-text"><b>LakadLumina</b><span>Municipal wellness tracker</span></div></div>
+          {isLogin ? (<span className="top-welcome">Welcome back</span>) : (<button className="btn-ghost" onClick={() => { setView('login'); setMsg(''); }}>Log in</button>)}
+        </div>
+        <div className="auth-grid">
+          <div className="hero">
+            <h1>Know where your<br />steps go <span className="gold-word">before</span><br />the day ends.</h1>
+            <p>Walk More. Live in <span className="gold-word">Gold</span>.</p>
+          </div>
+          <div className="auth-form-wrap">
+            <form className="auth-form" onSubmit={(e) => submitAuth(e)}>
+              <h2>{isLogin ? 'Welcome back' : 'Create account'}</h2>
+              <p className="muted">{isLogin ? 'Welcome back — log in to continue your challenge' : 'Join LakadLumina today — fill in your details below'}</p>
+              {!isLogin && (<><label>Full name</label><input className="input" value={auth.name} onChange={(e) => setAuth({ ...auth, name: e.target.value })} required /></>)}
+              <label>Email</label>
+              <input className="input" type="email" value={auth.email} onChange={(e) => setAuth({ ...auth, email: e.target.value })} required />
+              <label>Password</label>
+              <div className="pass-wrap">
+                <input className="input" type={showPass ? 'text' : 'password'} minLength={isLogin ? undefined : 6} value={auth.password} onChange={(e) => setAuth({ ...auth, password: e.target.value })} required />
+                <button type="button" className="eye-btn" onClick={() => setShowPass(!showPass)}>{showPass ? '🙈' : '👁'}</button>
+              </div>
+              {msg && <p className="muted">{msg}</p>}
+              <button className="btn-dark btn-full btn-demo" disabled={busy}>{busy ? 'Please wait...' : isLogin ? 'Log in' : 'Register'}</button>
+              {isLogin && (
+                <p className="demo-text">Demo accounts: <button type="button" className="demo-link" onClick={() => useDemo(DEMO_ACCOUNTS[0])} disabled={busy}>admin@admin.com / admin@123 · admin</button>{' '}<button type="button" className="demo-link" onClick={() => useDemo(DEMO_ACCOUNTS[1])} disabled={busy}>ireneodagatan@gmail.com / student@123 · participant</button></p>
+              )}
+              <p className="auth-switch">{isLogin ? (<>No account yet? <button type="button" className="link" onClick={() => { setView('register'); setMsg(''); }}>Create account</button></>) : (<>Already registered? <button type="button" className="link" onClick={() => { setView('login'); setMsg(''); }}>Log in</button></>)}</p>
+            </form>
+          </div>
+        </div>
       </div>
     );
   }
-  const total = logs.reduce((s, l) => s + Number(l.steps || 0), 0);
-  const totalKm = logs.reduce((s, l) => s + Number(l.distance_km || 0), 0);
-  const go = (p) => { setPage(p); setSidebarOpen(false); setPageNum(1); };
+
+  const nav = [
+    ['dashboard', '🏠', 'Dashboard'],
+    ['logs', '📝', isOrg ? 'All logs' : 'My logs', logs.total],
+    ['leaderboard', '🏆', 'Leaderboard', board.length],
+    ['challenges', '🎯', 'Challenges'],
+    ...(isOrg ? [['participants', '👥', 'Participants']] : []),
+  ];
+
   return (
-    <div className="layout">{toast && <div className="toast">{toast}</div>}
-      <input ref={fileRef} type="file" accept="image/*" hidden onChange={pickImg} />
-      <aside className={"sidebar " + (sidebarOpen ? "open" : "")}>
-        <div className="side-brand"><div className="logo">✦</div><div><b>LakadLumina</b><span>CDO • PHILIPPINES</span></div></div>
-        <div className="side-user" onClick={() => setModal(true)}>{pic ? <img src={pic} className="avatar" alt="" /> : <div className="avatar avatar-grad">J</div>}<div className="side-user-info"><b>{user.name}</b><span>{user.email}</span><div className="side-rank">{isOrganizer ? "👑 ORGANIZER" : "🏆 Participant"} • {total.toLocaleString()} pts</div></div></div>
+    <div className="layout">
+      {sidebar && <div className="sidebar-overlay" onClick={() => setSidebar(false)}></div>}
+      <aside className={`sidebar ${sidebar ? 'open' : ''}`}>
+        <div className="side-brand"><div className="logo">🚶</div><div><b>LakadLumina</b><span>MUNICIPAL WELLNESS</span></div></div>
+        <div className="side-user">
+          <label className="avatar-picker side-avatar-picker" title="Change profile photo — click to pick an image"><input type="file" accept="image/*" className="avatar-input" onChange={onPickAvatar} />{avatarUrl ? (<img src={avatarUrl} alt="" className="avatar-img" />) : (<div className="avatar avatar-grad">{user.name.charAt(0)}</div>)}<span className="avatar-cam">📷</span></label>
+          <div className="side-user-info"><b>{user.name}</b><span>{user.email}</span><span className="side-rank">{isOrg ? 'Organizer' : 'Participant'}</span></div>
+        </div>
         <p className="side-section">MENU</p>
-        <nav className="side-nav">
-          <button onClick={() => go("dashboard")} className={"side-item " + (page === "dashboard" ? "active" : "")}><span className="side-icon">📊</span><span className="side-label">Dashboard</span></button>
-          <button onClick={() => go("challenges")} className={"side-item " + (page === "challenges" ? "active" : "")}><span className="side-icon">🏆</span><span className="side-label">Challenges</span>{joined.length > 0 && <span className="side-badge">{joined.length}</span>}</button>
-          <button onClick={() => go("participants")} className={"side-item " + (page === "participants" ? "active" : "")}><span className="side-icon">👥</span><span className="side-label">Participants</span><span className="side-badge">{participants.length}</span></button>
-          <button onClick={() => go("leaderboard")} className={"side-item " + (page === "leaderboard" ? "active" : "")}><span className="side-icon">🥇</span><span className="side-label">Leaderboard</span></button>
-          <button onClick={() => go("walks")} className={"side-item " + (page === "walks" ? "active" : "")}><span className="side-icon">🚶</span><span className="side-label">My Walks</span>{logs.length > 0 && <span className="side-badge">{logs.length}</span>}</button>
-        </nav>
-        <p className="side-section">ACCOUNT</p>
-        <button onClick={() => setModal(true)} className="side-item"><span className="side-icon">👤</span><span className="side-label">My Profile</span><span>→</span></button>
-        <button onClick={() => fileRef.current && fileRef.current.click()} className="side-item"><span className="side-icon">📷</span><span className="side-label">Change Photo</span></button>
-        <div className="side-promo"><span>🔥</span><b>{isOrganizer ? "Organizer Panel" : "Daily Goal"}</b><p>{isOrganizer ? "Manage challenges & participants" : Math.min(100, Math.round((total / 10000) * 100)) + "% of 10,000 steps"}</p><div className="progress light"><div style={{ width: Math.min(100, Math.round((total / 10000) * 100)) + "%" }} /></div><button onClick={() => go(isOrganizer ? "challenges" : "dashboard")}>{isOrganizer ? "Manage Challenges →" : "Log a Walk →"}</button></div>
-        <button onClick={logout} className="side-logout">🚪 Log Out</button>
+        <div className="side-nav">
+          {nav.map(([id, icon, label, badge]) => (
+            <button key={id} className={`side-item ${tab === id ? 'active' : ''}`} onClick={() => go(id)}>
+              <span className="side-icon">{icon}</span><span className="side-label">{label}</span>
+              {badge > 0 && <span className="side-badge">{badge}</span>}
+            </button>
+          ))}
+        </div>
+        <button className="side-logout" onClick={logout}>Log out</button>
       </aside>
-      {sidebarOpen && <div className="sidebar-overlay" onClick={() => setSidebarOpen(false)} />}
       <div className="main">
-        <header className="main-topbar"><button className="hamburger" onClick={() => setSidebarOpen(true)}>☰</button><div className="top-search"><span>🔍</span><input placeholder="Search walks, participants..." value={search} onChange={(e) => setSearch(e.target.value)} /></div><div className="top-right"><span className="top-location">📍 Cagayan de Oro • {isOrganizer ? "ORGANIZER" : "PARTICIPANT"}</span><button onClick={() => setModal(true)} className="top-profile">{pic ? <img src={pic} className="avatar sm" alt="" /> : <div className="avatar sm avatar-grad">J</div>}<span>{user.name.split(" ")[0]}</span></button></div></header>
-        {modal && (<div onClick={() => setModal(false)} className="modal-bg"><div onClick={(e) => e.stopPropagation()} className="modal"><h2>My Profile</h2><p className="muted">{isOrganizer ? "Organizer • Cagayan de Oro" : "Cagayan de Oro City • Walker"}</p><div className="modal-avatar">{pic ? <img src={pic} alt="" /> : <div className="avatar xl avatar-grad">J</div>}<button onClick={() => fileRef.current && fileRef.current.click()} className="cam">📷</button></div><b className="big">{user.name}</b><div className="muted">{user.email} • {user.role}</div><div className="chips"><span>{isOrganizer ? "👑 Organizer" : "🏆 Participant"}</span><span>{total.toLocaleString()} steps</span><span>{totalKm.toFixed(1)} km</span></div><button onClick={() => fileRef.current && fileRef.current.click()} className="btn-dark btn-full">📸 Choose Photo</button><button onClick={() => setModal(false)} className="btn-light btn-full">Close</button></div></div>)}
-        <main className="content">
-          {page === "dashboard" && (
-            <div>
+        <div className="main-topbar">
+          <button className="hamburger" onClick={() => setSidebar(true)}>☰</button>
+          {['logs', 'challenges', 'participants'].includes(tab) && (<div className="top-search">🔍 <input placeholder="Search..." value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} /></div>)}
+          <div className="top-right"><div className="top-profile"><div className="avatar sm avatar-grad">{user.name.charAt(0)}</div><div className="top-profile-info"><b>{user.name}</b><span>{user.email}</span><small>{user.role}</small></div></div></div>
+        </div>
+        {msg && <div className="toast">{msg}</div>}
+        <div className="content">
+          {tab === 'dashboard' && (
+            <div className="dash-dark">
+              <div className="kpi-dash"><div className="kpi-dash-head"><div><h2>Walking KPI Dashboard</h2><p>Live performance — total steps, logs &amp; top walkers</p></div></div><div className="kpi-grid"><div className="kpi-card-dark"><span>Total Steps</span><b>{(logs.total_steps || 0).toLocaleString()}</b><small>{isOrg ? 'Everyone in this challenge' : 'Your total'}</small></div><div className="kpi-card-dark"><span>Total Logs</span><b>{logs.total || 0}</b><small>Daily logs submitted</small></div><div className="kpi-card-dark"><span>Walkers</span><b>{board.length}</b><small>Joined this challenge</small></div><div className="kpi-card-dark"><span>Daily Goal</span><b>{GOAL.toLocaleString()}</b><small>Steps = PASS</small></div></div><div className="kpi-charts"><div className="kpi-chart-card"><h3>Steps Trend — This Week</h3><div className="kpi-bars">{week.map((v, i) => (<div key={i} className="kpi-bar-col"><div className="kpi-bar" style={{ height: Math.max(6, Math.min(100, (v / GOAL) * 100)) + '%' }}></div><span>{['Mon','Tue','Wed','Thu','Fri','Sat','Sun'][i]}</span><small>{v >= 1000 ? (v/1000).toFixed(1)+'k' : v}</small></div>))}</div></div><div className="kpi-chart-card"><h3>Top Walkers</h3><div className="kpi-rows">{board.length === 0 ? <p className="muted">Nobody has joined yet.</p> : board.slice(0, 5).map((r) => (<div key={r.id} className="kpi-row"><span className="kpi-row-name">{r.name}</span><div className="kpi-row-bar"><div style={{ width: Math.max(4, ((r.total_steps || 0) / Math.max(1, board[0]?.total_steps || 1)) * 100) + '%' }}></div></div><b>{(r.total_steps || 0).toLocaleString()}</b></div>))}</div></div><div className="kpi-chart-card"><h3>PASS vs Under Goal</h3><div className="kpi-donut" style={{ '--pass': ((logs.data.filter((l) => l.status === 'PASS').length / Math.max(1, logs.data.length)) * 100) + '%' }}><div className="kpi-donut-center"><b>{logs.data.length ? Math.round((logs.data.filter((l) => l.status === 'PASS').length / logs.data.length) * 100) : 0}%</b><span>PASS</span></div></div><div className="kpi-legend"><span><i className="dot pass"></i>PASS</span><span><i className="dot fail"></i>Under 10K</span></div></div></div></div>
+
+              {picker}
               <div className="pic-top">
-                <div className="card pic-main">
-                  <div className="pic-main-top"><div><span className="pic-label">TOTAL DISTANCE</span><h1>3 <span>km</span></h1><p className="pic-sub">Today • Cagayan de Oro</p></div><div className="pic-runner">🏃</div><div className="pic-avg"><span className="pic-label">AVERAGE</span><h2>4,743 <span>steps</span></h2><p className="pic-sub">1 Sep - 07 Sep 2022</p></div></div>
-                  <div className="pic-chart-head"><div><h3>Progress</h3><p className="muted small">1 Sep 2022 - 07 Sep 2022</p></div><div className="legend"><span><i className="dot blue"></i>Food Foot</span><span><i className="dot teal"></i>Sedentary</span><span><i className="dot green"></i>Water</span></div></div>
-                  <div className="chart-box"><div className="chart-bar" style={{ height: "60%" }}></div><div className="chart-bar" style={{ height: "90%" }}></div><div className="chart-bar" style={{ height: "45%" }}></div><div className="chart-bar" style={{ height: "80%" }}></div><div className="chart-bar" style={{ height: "55%" }}></div><div className="chart-bar" style={{ height: "95%" }}></div><div className="chart-bar" style={{ height: "70%" }}></div></div>
-                  <div className="chart-x">{["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d) => (<span key={d}>{d}</span>))}</div>
+                <div className="card">
+                  <div className="pic-main-top">
+                    <div className="pic-main"><span className="pic-label">{isOrg ? 'TOTAL STEPS (EVERYONE)' : 'MY TOTAL STEPS'}</span><h1>{(logs.total_steps || 0).toLocaleString()} <span>steps</span></h1><p className="pic-sub">{GOAL.toLocaleString()} steps in a day = PASS</p></div>
+                    <div className="pic-runner">🏃</div>
+                  </div>
+                  {!isOrg && (<><div className="pic-chart-head"><h3>This week</h3></div><div className="chart-box">{week.map((s, i) => <div key={i} className="chart-bar" title={`${s.toLocaleString()} steps`} style={{ height: Math.max(4, Math.min(100, (s / GOAL) * 100)) + '%' }}></div>)}</div><div className="chart-x"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div></>)}
                 </div>
-                <div className="card pic-walkers"><div className="flex-between"><h3>👥 Walkers</h3><span className="badge-dark small">07 Sep 2022</span></div><p className="muted small">Top walkers this week</p><div className="walkers-list">{filteredWalkers.map((w, i) => (<div key={i} className="walker-row"><span className="walker-num">{i + 1}</span><div className="walker-avatar" style={{ background: ["#F97316", "#3B82F6", "#EC4899", "#10B981"][i % 4] }}>{w.name[0]}</div><div className="walker-info"><b>{w.name}</b><span>{w.steps.toLocaleString()} steps</span></div><span className="walker-km">{w.km}</span></div>))}</div><button onClick={() => go("leaderboard")} className="btn-light btn-full">View All →</button></div>
+                <div className="card"><span className="pic-label">TOP WALKERS</span><div className="walkers-list">{board.length === 0 ? <p className="muted">Nobody has joined this challenge yet.</p> : board.slice(0, 4).map((r) => (<div key={r.id} className="walker-row"><span className="walker-num">{r.rank}</span><div className="walker-avatar" style={{ background: '#0EA5E9' }}>{r.name.charAt(0)}</div><div className="walker-info"><b>{r.name}</b><span>{r.total_steps.toLocaleString()} steps</span></div><span className="walker-km">{Number(r.total_km).toFixed(1)} km</span></div>))}</div></div>
                 <div className="pic-right">
-                  <div className="card mini-card"><div className="mini-top"><div><span className="pic-label">LEADERBOARD</span><h3>12 km</h3><p className="muted small">Ireneo Dagatan • Top</p></div><div className="mini-ava">🏆</div></div><div className="progress light"><div style={{ width: "92%" }} /></div><span className="muted small">92% of goal</span></div>
-                  <div className="card mini-card"><div className="mini-top"><div><span className="pic-label">DISTANCE</span><h3>11 km</h3><p className="muted small">Jonathan Villanueva</p></div><div className="mini-ava">🥈</div></div><div className="progress light"><div style={{ width: "78%" }} /></div><span className="muted small">78% of goal</span></div>
-                  <div className="card mini-card"><div className="mini-top"><div><span className="pic-label">STREAK</span><h3>15 days</h3><p className="muted small">10:57:21 • Keep going!</p></div><div className="mini-ava">🔥</div></div><button onClick={() => go("challenges")} className="btn-dark btn-full">{isOrganizer ? "Manage Challenges →" : "Join Challenge →"}</button></div>
+                  <div className="card mini-card"><span className="pic-label">TODAY</span><h3>{isOrg ? '—' : todayLog?.status || '—'}</h3><p className="muted">{isOrg ? 'Organizers do not log steps' : todayLog ? `${todayLog.steps} steps` : 'No log yet today'}</p>{!isOrg && todayLog && (todayLog.notes ? <span className="notes-badge" title={todayLog.notes}>📝 Notes: {todayLog.notes}</span> : <span className="notes-badge notes-empty">📝 No notes</span>)}</div>
+                  <div className="card mini-card"><span className="pic-label">{isOrg ? 'WALKERS' : 'MY RANK'}</span><h3>{isOrg ? board.length : myRankIdx >= 0 ? `#${myRankIdx + 1}` : '—'}</h3><p className="muted">{isOrg ? 'In this challenge' : myRankIdx >= 0 ? 'Keep walking!' : 'Join to get ranked'}</p></div>
                 </div>
               </div>
-              <div className="card log-box"><h3>{editId ? "Edit Walk" : "Log a Walk"}</h3><p className="muted">Need <b>10,000 steps</b> to PASS — 1 log per day per challenge</p><div className="log-row"><input className="input" placeholder="Steps • e.g. 12000" value={steps} onChange={(e) => setSteps(e.target.value)} /><input className="input" placeholder="Distance (km) • e.g. 8.5" value={dist} onChange={(e) => setDist(e.target.value)} /><button onClick={saveLog} className="btn-dark">{editId ? "Update Walk" : "+ Log Walk"}</button></div><input className="input" placeholder="Notes • e.g. Morning walk sa Divisoria" value={notes} onChange={(e) => setNotes(e.target.value)} /><select value={chal} onChange={(e) => setChal(e.target.value)} className="input"><option value="">-- Choose Challenge --</option>{CH.map((c) => (<option key={c.id} value={c.id}>{c.e} {c.t} - {c.km} km • {c.start_date} to {c.end_date}</option>))}</select><div className="quick-tips"><button onClick={() => { setSteps("5000"); setDist("3.5"); }}>Try 5000 = FAIL ❌</button><button onClick={() => { setSteps("12000"); setDist("8.5"); }}>Try 12000 = PASS ✅</button></div></div>
-              <div className="card" style={{ marginTop: 16 }}><h3>Recent Walks 🚶 — Page {pageNum} of {totalPages}</h3>{pagedLogs.map((l) => (<div key={l.id} className="walk-item"><div className="flex-between"><b>{Number(l.steps).toLocaleString()} steps • {l.status}</b><span className={l.status === "PASS" ? "badge-pass" : "badge-fail"}>{l.distance_km} km</span></div><div className="muted small">{l.log_date} • {l.notes}</div><div className="row-gap"><button onClick={() => doEdit(l)} className="btn-mini blue">Edit</button><button onClick={() => doDelete(l.id)} className="btn-mini red">{isOrganizer ? "Remove (Suspicious)" : "Delete"}</button></div></div>))}<div className="row-gap"><button disabled={pageNum <= 1} onClick={() => setPageNum(pageNum - 1)} className="btn-light">← Prev</button><button disabled={pageNum >= totalPages} onClick={() => setPageNum(pageNum + 1)} className="btn-light">Next →</button></div></div>
+              {!isOrg && (
+                <div className="card">
+                  <div className="head"><h2>Log your steps</h2><p className="muted">{cur ? `${cur.title}: ${cur.start_date} to ${cur.end_date}` : 'No challenge selected'}</p></div>
+                  {canLog ? (<form onSubmit={saveLog}><div className="log-row"><input className="input" type="date" min={cur.start_date} max={today() < cur.end_date ? today() : cur.end_date} value={logDate} onChange={(e) => setLogDate(e.target.value)} required /><input className="input" type="number" min="0" max="100000" placeholder="e.g. 12000" value={steps} onChange={(e) => setSteps(e.target.value)} required /><input className="input notes-input" type="text" maxLength={255} placeholder="Notes... (optional) e.g. Morning walk in CDO" value={note} onChange={(e) => setNote(e.target.value)} /><button className="btn-dark" disabled={busy}>{busy ? 'Saving...' : 'Save log'}</button></div><div className="quick-tips">{[5000, 8000, 10000, 12000, 15000].map((v) => <button key={v} type="button" onClick={() => setSteps(String(v))}>{v.toLocaleString()} steps</button>)}</div></form>) : (<div className="notice">{!cur ? 'There is no challenge yet.' : cur.status !== 'Active' ? `This challenge is ${cur.status.toLowerCase()}, so logging is closed.` : 'Join this challenge to start logging steps.'}{cur && cur.status === 'Active' && !cur.joined && <> <button className="btn-mini blue" onClick={() => joinChallenge(cur.id)}>Join challenge</button></>}</div>)}
+                </div>
+              )}
             </div>
           )}
-          {page === "challenges" && (
-            <div>
-              <div className="flex-between head"><div><h2>Challenges in CDO {isOrganizer && <span className="badge-gold">ORGANIZER</span>}</h2><p className="muted">Create, edit and manage challenges in CDO.</p></div>{isOrganizer && <button onClick={() => { setShowCForm(!showCForm); setCEditId(null); setCTitle(""); }} className="btn-dark">+ Create Challenge</button>}</div>
-              {isOrganizer && showCForm && (<div className="card" style={{ marginBottom: 16 }}><h3>{cEditId ? "Edit Challenge" : "Create Challenge"}</h3><input className="input" placeholder="Title" value={cTitle} onChange={(e) => setCTitle(e.target.value)} /><input className="input" placeholder="Description" value={cDesc} onChange={(e) => setCDesc(e.target.value)} /><input className="input" placeholder="Location" value={cLoc} onChange={(e) => setCLoc(e.target.value)} /><div className="log-row"><input className="input" placeholder="Distance km" value={cKm} onChange={(e) => setCKm(e.target.value)} /><input className="input" type="date" value={cStart} onChange={(e) => setCStart(e.target.value)} /><input className="input" type="date" value={cEnd} onChange={(e) => setCEnd(e.target.value)} /></div><button onClick={saveChallenge} className="btn-dark btn-full">{cEditId ? "Update Challenge" : "Create Challenge"}</button></div>)}
-              <div className="ch-grid">{CH.map((c) => { const j = joined.includes(c.id); return (<div key={c.id} className="card ch-card"><div className="flex-between"><span className="emoji">{c.e}</span><span className={j ? "badge-pass" : "badge-gold"}>{j ? "✓ JOINED" : "OPEN"}</span></div><b className="ch-title">{c.t}</b><p className="muted">{c.d}</p><p className="muted small">📅 {c.start_date} to {c.end_date}</p><div className="tags"><span>🎯 {c.km} km</span><span>⭐ {c.pts} pts</span><span>📍 {c.loc}</span></div><div className="row-gap"><button onClick={() => doJoin(c.id)} className={j ? "btn-light" : "btn-dark"} style={{ flex: 1 }}>{j ? "Joined ✓" : "Join →"}</button>{isOrganizer && (<><button onClick={() => editChallenge(c)} className="btn-mini blue">Edit</button><button onClick={() => deleteChallenge(c.id)} className="btn-mini red">Delete</button></>)}</div></div>); })}</div>
+          {tab === 'logs' && (
+            <div className="card">
+              {picker}
+              <div className="head"><h2>{isOrg ? 'All logs' : 'My logs'}</h2><p className="muted">{logs.total} found{q && ` for "${q}"`} · <span className="notes-badge">📝 {logs.data.filter((l) => l.notes).length} with notes</span></p></div>
+              {logs.data.length === 0 ? <p className="muted">No logs yet.</p> : logs.data.map((l) => { const own = String(l.user_id) === String(user.id); const editing = editLog?.id === l.id; return (<div key={l.id} className="walk-item flex-between"><span>📅 {l.log_date} · <b>{l.name}</b> · {editing ? <input className="input" style={{ width: 120, margin: 0 }} type="number" min="0" value={editLog.steps} onChange={(e) => setEditLog({ ...editLog, steps: e.target.value })} /> : <b>{Number(l.steps).toLocaleString()} steps</b>}{editing ? <input className="input notes-input" style={{ width: 200, margin: 0 }} type="text" maxLength={255} placeholder="Notes... (optional)" value={editLog.notes || ''} onChange={(e) => setEditLog({ ...editLog, notes: e.target.value })} /> : (l.notes ? <span className="log-notes"><span className="notes-badge" title={l.notes}>📝 Notes</span> {l.notes}</span> : <span className="notes-badge notes-empty" title="Walay notes ani nga log">📝 No notes</span>)}</span><span className="row-actions"><span className={l.status === 'PASS' ? 'badge-pass' : 'badge-fail'}>{l.status}</span>{editing ? (<><button className="btn-mini blue" onClick={updateLog}>Save</button><button className="btn-mini" onClick={() => setEditLog(null)}>Cancel</button></>) : (<>{!isOrg && own && <button className="btn-mini blue" onClick={() => setEditLog({ id: l.id, steps: l.steps, notes: l.notes || '' })}>Edit</button>}{(isOrg || own) && <button className="btn-mini red" onClick={() => deleteLog(l)}>Delete</button>}</>)}</span></div>); })}
+              <Pager meta={logs} page={page} setPage={setPage} />
             </div>
           )}
-          {page === "participants" && (
-            <div>
-              <div className="flex-between head"><div><h2>Participants {isOrganizer && <span className="badge-gold">ORGANIZER ONLY</span>}</h2><p className="muted">Ireneo, Jonathan, Popoy, Lord</p></div>{isOrganizer && <span className="badge-dark">Total: {participants.length}</span>}</div>
-              {isOrganizer && (<div className="card" style={{ marginBottom: 16 }}><h3>{pEditId ? "Edit Participant" : "+ Add Participant"}</h3><div className="log-row"><input className="input" placeholder="Name" value={pName} onChange={(e) => setPName(e.target.value)} /><input className="input" placeholder="Email" value={pEmail} onChange={(e) => setPEmail(e.target.value)} /><input className="input" placeholder="Student ID" value={pId} onChange={(e) => setPId(e.target.value)} /><button onClick={saveParticipant} className="btn-dark">{pEditId ? "Update" : "+ Add"}</button></div></div>)}
-              <div className="card">{filteredParticipants.map((p) => (<div key={p.id} className="leader-row"><div className="leader-left"><div className="walker-avatar" style={{ background: "#0F172A" }}>{p.name[0]}</div><div><b>{p.name}</b><div className="muted small">{p.email} • {p.student_id}</div></div></div><div className="row-gap">{isOrganizer && (<><button onClick={() => { setPName(p.name); setPEmail(p.email); setPId(p.student_id); setPEditId(p.id); }} className="btn-mini blue">Edit</button><button onClick={() => deleteParticipant(p.id)} className="btn-mini red">Delete</button></>)}</div></div>))}</div>
+          {tab === 'leaderboard' && (
+            <div className="card">
+              {picker}
+              <div className="head"><h2>🏆 Leaderboard</h2><p className="muted">Total steps in this challenge, highest first</p></div>
+              {board.length === 0 ? <p className="muted">Nobody has joined yet.</p> : board.map((r) => (<div key={r.id} className="leader-row" style={String(r.user_id) === String(user.id) ? { background: '#FEF3C7', borderRadius: 12, padding: '14px 10px' } : undefined}><div className="leader-left"><span className="medal">{r.rank === 1 ? '🥇' : r.rank === 2 ? '🥈' : r.rank === 3 ? '🥉' : `#${r.rank}`}</span><div className="avatar sm avatar-grad">{r.name.charAt(0)}</div><div><b>{r.name}</b><div className="small muted">{r.total_steps.toLocaleString()} steps · {r.pass_days} PASS days</div></div></div><div className="right"><b>{Number(r.total_km).toFixed(1)} km</b></div></div>))}
             </div>
           )}
-          {page === "walks" && (<div className="card" style={{ marginTop: 18 }}><h3>My Walks</h3><p className="muted">{logs.length} walks • {total} steps • {totalKm.toFixed(1)} km</p>{pagedLogs.map((l) => (<div key={l.id} className="walk-item"><div className="flex-between"><b>{l.steps} steps • {l.status}</b><span className={l.status === "PASS" ? "badge-pass" : "badge-fail"}>{l.distance_km} km</span></div><div className="muted small">{l.log_date} • {l.notes}</div><div className="row-gap"><button onClick={() => doEdit(l)} className="btn-mini blue">Edit</button><button onClick={() => doDelete(l.id)} className="btn-mini red">Delete</button></div></div>))}</div>)}
-          {page === "leaderboard" && (<div><div className="flex-between head"><div><h2>Leaderboard — CDO</h2><p className="muted">Total steps per challenge.</p></div></div><div className="card">{WALKERS.map((w, i) => (<div key={i} className="leader-row"><div className="leader-left"><span className="medal">{i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : i + 1}</span><div className="walker-avatar" style={{ background: ["#F97316", "#3B82F6", "#EC4899", "#10B981"][i] }}>{w.name[0]}</div><div><b>{w.name}</b><div className="muted small">📍 CDO</div></div></div><div className="right"><b>{w.steps.toLocaleString()} steps</b><div className="muted small">{w.km}</div></div></div>))}</div></div>)}
-        </main>
+          {tab === 'challenges' && (
+            <div className="card">
+              <div className="head flex-between"><div><h2>🎯 Challenges</h2><p className="muted">{chs.total || 0} found</p></div>{isOrg && <button className="btn-dark" onClick={() => setChForm(chForm ? null : { title: '', description: '', location: '', start_date: '', end_date: '', status: 'Active' })}>{chForm ? 'Close' : '+ New challenge'}</button>}</div>
+              {isOrg && chForm && (<form className="form-grid" onSubmit={saveChallenge}><input className="input" placeholder="Title" required value={chForm.title} onChange={(e) => setChForm({ ...chForm, title: e.target.value })} /><input className="input" placeholder="Location" value={chForm.location || ''} onChange={(e) => setChForm({ ...chForm, location: e.target.value })} /><input className="input" placeholder="Description" value={chForm.description || ''} onChange={(e) => setChForm({ ...chForm, description: e.target.value })} /><input className="input" type="date" required value={chForm.start_date} onChange={(e) => setChForm({ ...chForm, start_date: e.target.value })} /><input className="input" type="date" required value={chForm.end_date} onChange={(e) => setChForm({ ...chForm, end_date: e.target.value })} /><select className="input" value={chForm.status} onChange={(e) => setChForm({ ...chForm, status: e.target.value })}><option>Active</option><option>Completed</option><option>Cancelled</option></select><button className="btn-dark" disabled={busy}>{chForm.id ? 'Update' : 'Create'} challenge</button></form>)}
+              {chs.data.length === 0 ? <p className="muted">No challenges match.</p> : chs.data.map((c) => (<div key={c.id} className="walk-item flex-between"><div><b>{c.title}</b> <span className={c.status === 'Active' ? 'badge-pass' : 'badge-gold'}>{c.status}</span><div className="muted">{c.start_date} to {c.end_date} · {c.participant_count} joined</div>{c.description && <div className="muted">{c.description}</div>}</div><div className="row-actions">{isOrg ? (<><button className="btn-mini blue" onClick={() => setChForm({ ...c })}>Edit</button><button className="btn-mini red" onClick={() => deleteChallenge(c)}>Delete</button></>) : c.joined ? <span className="badge-dark">Joined</span> : c.status === 'Active' ? <button className="btn-mini blue" onClick={() => joinChallenge(c.id)}>Join</button> : <span className="muted">Closed</span>}</div></div>))}
+              <Pager meta={chs} page={page} setPage={setPage} />
+            </div>
+          )}
+          {tab === 'participants' && isOrg && (
+            <div className="card">
+              <div className="head flex-between"><div><h2>👥 Participants</h2><p className="muted">{people.total || 0} found</p></div><button className="btn-dark" onClick={() => setPForm(pForm ? null : { name: '', email: '', student_id: '' })}>{pForm ? 'Close' : '+ Add participant'}</button></div>
+              {tempPw && <div className="notice">Login for <b>{tempPw.name}</b>: temporary password <b>{tempPw.pw}</b>. Write it down now, it will not be shown again. <button className="btn-mini" onClick={() => setTempPw(null)}>Got it</button></div>}
+              {pForm && (<form className="form-grid" onSubmit={saveParticipant}><input className="input" placeholder="Full name" required value={pForm.name} onChange={(e) => setPForm({ ...pForm, name: e.target.value })} /><input className="input" type="email" placeholder="Email" required value={pForm.email} onChange={(e) => setPForm({ ...pForm, email: e.target.value })} /><input className="input" placeholder="Student ID" value={pForm.student_id || ''} onChange={(e) => setPForm({ ...pForm, student_id: e.target.value })} /><button className="btn-dark" disabled={busy}>{pForm.id ? 'Update' : 'Add'} participant</button></form>)}
+              {people.data.length === 0 ? <p className="muted">No participants match.</p> : people.data.map((p) => (<div key={p.id} className="walk-item flex-between"><span><b>{p.name}</b> <span className="muted">{p.email}{p.student_id && ` · ${p.student_id}`}</span></span><span className="row-actions"><button className="btn-mini blue" onClick={() => setPForm({ ...p })}>Edit</button><button className="btn-mini red" onClick={() => deleteParticipant(p)}>Delete</button></span></div>))}
+              <Pager meta={people} page={page} setPage={setPage} />
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );

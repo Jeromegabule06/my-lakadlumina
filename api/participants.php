@@ -1,41 +1,132 @@
 <?php
-require "_db.php";
-$d = getInput(); $method = $_SERVER['REQUEST_METHOD'];
-$role = $d['role'] ?? $_GET['role'] ?? '';
+require_once "_db.php";
+require_once "_auth.php";
+
+$d = getInput();
+$method = $_SERVER['REQUEST_METHOD'];
+require_role('organizer');   // README: organizers manage participants
+
+function clean_person(array $d): array {
+  $name = trim($d['name'] ?? '');
+  $email = trim($d['email'] ?? '');
+  if ($name === '') json_error(422, 'Name is required');
+  if (!filter_var($email, FILTER_VALIDATE_EMAIL)) json_error(422, 'A valid email is required');
+  return [$name, $email, trim($d['student_id'] ?? '')];
+}
+
+/* ---------- READ (search + pagination) ---------- */
 if ($method === 'GET') {
-  $search = "%" . ($_GET['search'] ?? '') . "%";
-  $page = max(1, intval($_GET['page'] ?? 1)); $limit = 20; $offset = ($page-1)*$limit;
-  $stmt = $conn->prepare("SELECT * FROM participants WHERE name LIKE ? OR email LIKE ? ORDER BY name LIMIT ? OFFSET ?");
-  $stmt->bind_param("ssii", $search, $search, $limit, $offset); $stmt->execute();
-  echo json_encode(["ok"=>true,"data"=>$stmt->get_result()->fetch_all(MYSQLI_ASSOC)]); exit;
+  $search = '%' . ($_GET['search'] ?? '') . '%';
+  $page = max(1, intval($_GET['page'] ?? 1));
+  $limit = 20;
+  $offset = ($page - 1) * $limit;
+  $from = "FROM participants p LEFT JOIN users u ON u.id = p.user_id
+           WHERE (p.name LIKE ? OR p.email LIKE ?) AND (u.role IS NULL OR u.role = 'Participant')";
+
+  $c = $conn->prepare("SELECT COUNT(*) AS n $from");
+  $c->bind_param("ss", $search, $search);
+  $c->execute();
+  $total = (int)$c->get_result()->fetch_assoc()['n'];
+
+  $st = $conn->prepare("SELECT p.* $from ORDER BY p.name LIMIT ? OFFSET ?");
+  $st->bind_param("ssii", $search, $search, $limit, $offset);
+  $st->execute();
+  echo json_encode(["ok" => true, "data" => $st->get_result()->fetch_all(MYSQLI_ASSOC),
+                    "page" => $page, "limit" => $limit, "total" => $total]);
+  exit;
 }
-if ($role !== 'Organizer') { http_response_code(403); echo json_encode(["ok"=>false,"error"=>"Organizer only"]); exit; }
+
+/* ---------- CREATE: makes the login account too, with a one-time random password ---------- */
 if ($method === 'POST') {
-  $name = $d['name'] ?? ''; $email = $d['email'] ?? ''; $sid = $d['student_id'] ?? '';
-  // FIXED: Auto-create user account para maka-login ang bag-o nga participant
-  $stmt = $conn->prepare("SELECT id FROM users WHERE email=?"); $stmt->bind_param("s", $email); $stmt->execute(); $u = $stmt->get_result()->fetch_assoc();
-  if (!$u) {
-    $hash = password_hash('student@123', PASSWORD_DEFAULT);
-    $stmt2 = $conn->prepare("INSERT INTO users (name,email,password,role) VALUES (?,?,?,'Participant')");
-    $stmt2->bind_param("sss", $name, $email, $hash); $stmt2->execute();
-    $newUserId = $conn->insert_id;
-  } else { $newUserId = intval($u['id']); }
-  $stmt = $conn->prepare("INSERT INTO participants (user_id,name,email,student_id) VALUES (?,?,?,?)"); $stmt->bind_param("isss", $newUserId, $name, $email, $sid);
-  echo json_encode(["ok"=>$stmt->execute(), "default_password"=>"student@123"]); exit;
-}
-if ($method === 'PUT') {
-  $name = $d['name'] ?? ''; $email = $d['email'] ?? ''; $sid = $d['student_id'] ?? ''; $id = intval($d['id'] ?? 0);
-  $stmt = $conn->prepare("UPDATE participants SET name=?,email=?,student_id=? WHERE id=?"); $stmt->bind_param("sssi", $name, $email, $sid, $id); echo json_encode(["ok"=>$stmt->execute()]); exit;
-}
-if ($method === 'DELETE') {
-  $id = intval($d['id'] ?? 0);
-  // FIXED: delete user account pud para walay orphan
-  $stmt = $conn->prepare("SELECT user_id FROM participants WHERE id=?"); $stmt->bind_param("i", $id); $stmt->execute(); $prow = $stmt->get_result()->fetch_assoc();
-  $stmt = $conn->prepare("DELETE FROM participants WHERE id=?"); $stmt->bind_param("i", $id); $stmt->execute();
-  if ($prow && intval($prow['user_id']) > 0) {
-    $uid = intval($prow['user_id']);
-    $stmt2 = $conn->prepare("DELETE FROM users WHERE id=?"); $stmt2->bind_param("i", $uid); $stmt2->execute();
+  [$name, $email, $sid] = clean_person($d);
+
+  $st = $conn->prepare("SELECT id, role FROM users WHERE email = ?");
+  $st->bind_param("s", $email);
+  $st->execute();
+  $u = $st->get_result()->fetch_assoc();
+  if ($u && strtolower($u['role']) === 'organizer') json_error(422, 'An organizer cannot be added as a participant');
+
+  $temp = null;
+  $conn->begin_transaction();
+  try {
+    if ($u) {
+      $userId = (int)$u['id'];
+      $st = $conn->prepare("SELECT id FROM participants WHERE user_id = ?");
+      $st->bind_param("i", $userId);
+      $st->execute();
+      if ($st->get_result()->num_rows > 0) { $conn->rollback(); json_error(409, 'This person is already a participant'); }
+    } else {
+      $temp = bin2hex(random_bytes(4));                       // e.g. "9f3a1c7e"
+      $hash = password_hash($temp, PASSWORD_DEFAULT);
+      $st = $conn->prepare("INSERT INTO users (name, email, password, role) VALUES (?,?,?,'Participant')");
+      $st->bind_param("sss", $name, $email, $hash);
+      $st->execute();
+      $userId = (int)$conn->insert_id;
+    }
+    $st = $conn->prepare("INSERT INTO participants (user_id, name, email, student_id) VALUES (?,?,?,?)");
+    $st->bind_param("isss", $userId, $name, $email, $sid);
+    $st->execute();
+    $newId = (int)$conn->insert_id;
+    $conn->commit();
+  } catch (mysqli_sql_exception $e) {
+    $conn->rollback();
+    if ((int)$e->getCode() === 1062) json_error(409, 'Email already exists');
+    throw $e;
   }
-  echo json_encode(["ok"=>true]); exit;
+  echo json_encode(["ok" => true, "id" => $newId, "temp_password" => $temp]); // shown once; null if the user already existed
+  exit;
 }
+
+/* ---------- UPDATE: keeps the login account in sync ---------- */
+if ($method === 'PUT') {
+  $id = intval($d['id'] ?? 0);
+  [$name, $email, $sid] = clean_person($d);
+  $conn->begin_transaction();
+  try {
+    $st = $conn->prepare("UPDATE participants SET name=?, email=?, student_id=? WHERE id=?");
+    $st->bind_param("sssi", $name, $email, $sid, $id);
+    $st->execute();
+    $st = $conn->prepare("UPDATE users u JOIN participants p ON p.user_id = u.id
+                          SET u.name = ?, u.email = ? WHERE p.id = ? AND u.role = 'Participant'");
+    $st->bind_param("ssi", $name, $email, $id);
+    $st->execute();
+    $conn->commit();
+  } catch (mysqli_sql_exception $e) {
+    $conn->rollback();
+    if ((int)$e->getCode() === 1062) json_error(409, 'Email already exists');
+    throw $e;
+  }
+  echo json_encode(["ok" => true]);
+  exit;
+}
+
+/* ---------- DELETE: removes the participant (logs and joins cascade) and their login ---------- */
+if ($method === 'DELETE') {
+  $id = intval($d['id'] ?? $_GET['id'] ?? 0);
+  $st = $conn->prepare("SELECT user_id FROM participants WHERE id = ?");
+  $st->bind_param("i", $id);
+  $st->execute();
+  $row = $st->get_result()->fetch_assoc();
+  if (!$row) json_error(404, 'Participant not found');
+
+  $conn->begin_transaction();
+  try {
+    $st = $conn->prepare("DELETE FROM participants WHERE id = ?");
+    $st->bind_param("i", $id);
+    $st->execute();
+    if ($row['user_id']) {
+      $st = $conn->prepare("DELETE FROM users WHERE id = ? AND role = 'Participant'");
+      $st->bind_param("i", $row['user_id']);
+      $st->execute();
+    }
+    $conn->commit();
+  } catch (mysqli_sql_exception $e) {
+    $conn->rollback();
+    throw $e;
+  }
+  echo json_encode(["ok" => true]);
+  exit;
+}
+
+json_error(405, 'Method not allowed');
 ?>
