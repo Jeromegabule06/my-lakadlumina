@@ -1,29 +1,41 @@
 <?php
 header('Content-Type: application/json');
-$get = function($key, $def) {
-  $v = getenv($key);
-  if ($v !== false && $v !== '') return $v;
-  if (!empty($_SERVER[$key])) return $_SERVER[$key];
-  if (!empty($_ENV[$key])) return $_ENV[$key];
-  return $def;
-};
-$host = $get('DB_HOST', 'localhost');
-$user = $get('DB_USER', 'root');
-$pass = $get('DB_PASS', '');
-$name = $get('DB_NAME', 'gabule_system');
-mysqli_report(MYSQLI_REPORT_OFF);
-$conn = @new mysqli($host, $user, $pass, $name, 3306);
-if ($conn->connect_error) {
-  echo json_encode([
-    "ok" => false,
-    "error" => "Server error",
-    "debug" => $conn->connect_error,
-    "debug_host" => $host,
-    "debug_user" => $user,
-    "debug_db" => $name,
-    "env_DB_HOST" => getenv('DB_HOST') ?: "(wala sa getenv)",
-    "has_config_local" => file_exists(__DIR__ . '/config.local.php') ? "YES" : "NO"
-  ]);
-  exit;
+
+// VERSION 2 - pangitaa kung unsa nga variable names ang gihatag sa server
+// Ipakita lang ang KEYS (ngalan), DILI ang VALUES sa password
+
+$allKeys = [];
+foreach ($_SERVER as $k => $v) { $allKeys[] = $k; }
+foreach ($_ENV as $k => $v) { if (!in_array($k, $allKeys)) $allKeys[] = $k; }
+sort($allKeys);
+
+// Pangitaa ang mga keys nga naay DB / MYSQL / DATABASE / HOST / USER / PASS
+$interesting = [];
+foreach ($allKeys as $k) {
+  $lk = strtolower($k);
+  if (str_contains($lk, 'db') || str_contains($lk, 'mysql') || str_contains($lk, 'maria') || str_contains($lk, 'database') || str_contains($lk, 'host') || str_contains($lk, 'user') || str_contains($lk, 'pass')) {
+    $interesting[] = $k;
+  }
 }
-echo json_encode(["ok" => true, "db" => "ok"]);
+
+// Check sa mga posible nga config files
+$files = [
+  'api/config.local.php' => file_exists(__DIR__ . '/config.local.php'),
+  'root/config.local.php' => file_exists(__DIR__ . '/../config.local.php'),
+  'api/config.php' => file_exists(__DIR__ . '/config.php'),
+  'root/config.php' => file_exists(__DIR__ . '/../config.php'),
+  'api/.env' => file_exists(__DIR__ . '/.env'),
+  'root/.env' => file_exists(__DIR__ . '/../.env'),
+];
+
+echo json_encode([
+  "ok" => false,
+  "note" => "Keys only, no passwords shown",
+  "interesting_keys" => $interesting,
+  "all_server_keys_count" => count($allKeys),
+  "all_server_keys" => $allKeys,
+  "config_files" => $files,
+  "getenv_DB_HOST" => getenv('DB_HOST') ?: "(wala)",
+  "getenv_MYSQL_HOST" => getenv('MYSQL_HOST') ?: "(wala)",
+  "getenv_DATABASE_URL" => getenv('DATABASE_URL') ? "(naa, gitago)" : "(wala)",
+], JSON_PRETTY_PRINT);
