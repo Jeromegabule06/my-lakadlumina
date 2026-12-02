@@ -1,41 +1,44 @@
 <?php
 header('Content-Type: application/json');
+header('Access-Control-Allow-Origin: *');
 
-// VERSION 2 - pangitaa kung unsa nga variable names ang gihatag sa server
-// Ipakita lang ang KEYS (ngalan), DILI ang VALUES sa password
+$out = [
+  "ok" => false,
+  "tries" => [],
+];
 
-$allKeys = [];
-foreach ($_SERVER as $k => $v) { $allKeys[] = $k; }
-foreach ($_ENV as $k => $v) { if (!in_array($k, $allKeys)) $allKeys[] = $k; }
-sort($allKeys);
+// Mga posible nga combination nga i-try sa staging + localhost
+$candidates = [
+  ["host" => "localhost", "user" => "root", "pass" => "", "db" => "gabule_system"],
+  ["host" => "127.0.0.1", "user" => "root", "pass" => "", "db" => "gabule_system"],
+  ["host" => "localhost", "user" => "root", "pass" => "", "db" => "3a_gabule"],
+  ["host" => "localhost", "user" => "root", "pass" => "", "db" => "it304_3a_gabule"],
+  ["host" => "localhost", "user" => "root", "pass" => "", "db" => "3a-gabule"],
+  ["host" => "localhost", "user" => "root", "pass" => "root", "db" => "gabule_system"],
+  ["host" => "localhost", "user" => "root", "pass" => "password", "db" => "gabule_system"],
+];
 
-// Pangitaa ang mga keys nga naay DB / MYSQL / DATABASE / HOST / USER / PASS
-$interesting = [];
-foreach ($allKeys as $k) {
-  $lk = strtolower($k);
-  if (str_contains($lk, 'db') || str_contains($lk, 'mysql') || str_contains($lk, 'maria') || str_contains($lk, 'database') || str_contains($lk, 'host') || str_contains($lk, 'user') || str_contains($lk, 'pass')) {
-    $interesting[] = $k;
+foreach ($candidates as $c) {
+  $conn = @new mysqli($c["host"], $c["user"], $c["pass"], $c["db"]);
+  if ($conn->connect_error) {
+    $out["tries"][] = $c["host"] . " / " . $c["user"] . " / " . $c["db"] . " => FAIL: " . $conn->connect_error;
+  } else {
+    $out["tries"][] = $c["host"] . " / " . $c["user"] . " / " . $c["db"] . " => OK!";
+    // Check kung naa ba ang users table ug admin
+    $r = $conn->query("SELECT COUNT(*) as cnt FROM users");
+    if ($r) {
+      $row = $r->fetch_assoc();
+      $out["users_count"] = (int)$row["cnt"];
+    } else {
+      $out["users_count"] = "walay users table: " . $conn->error;
+    }
+    $r2 = $conn->query("SELECT email FROM users WHERE email='admin@admin.com' LIMIT 1");
+    $out["admin_exists"] = $r2 && $r2->num_rows > 0 ? true : false;
+    $out["ok"] = true;
+    $out["working"] = $c;
+    $conn->close();
+    break;
   }
 }
 
-// Check sa mga posible nga config files
-$files = [
-  'api/config.local.php' => file_exists(__DIR__ . '/config.local.php'),
-  'root/config.local.php' => file_exists(__DIR__ . '/../config.local.php'),
-  'api/config.php' => file_exists(__DIR__ . '/config.php'),
-  'root/config.php' => file_exists(__DIR__ . '/../config.php'),
-  'api/.env' => file_exists(__DIR__ . '/.env'),
-  'root/.env' => file_exists(__DIR__ . '/../.env'),
-];
-
-echo json_encode([
-  "ok" => false,
-  "note" => "Keys only, no passwords shown",
-  "interesting_keys" => $interesting,
-  "all_server_keys_count" => count($allKeys),
-  "all_server_keys" => $allKeys,
-  "config_files" => $files,
-  "getenv_DB_HOST" => getenv('DB_HOST') ?: "(wala)",
-  "getenv_MYSQL_HOST" => getenv('MYSQL_HOST') ?: "(wala)",
-  "getenv_DATABASE_URL" => getenv('DATABASE_URL') ? "(naa, gitago)" : "(wala)",
-], JSON_PRETTY_PRINT);
+echo json_encode($out, JSON_PRETTY_PRINT);
