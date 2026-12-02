@@ -4,10 +4,7 @@ import { api } from './api';
 
 const GOAL = 10000;
 const today = () => new Date().toLocaleDateString('en-CA');
-
-// ===== DEMO ACCOUNTS — 1 tap fills the form and logs in via your real login.php =====
-// IMPORTANT: create these 2 users in your database first (SQL below this file / in chat).
-// Organizer must have role='organizer', Participant role='participant'.
+// force redeploy 2 - Dec 2
 const DEMO_ACCOUNTS = [
   { key: 'organizer', emoji: '👑', name: 'Jerome Gabule', role: 'ORGANIZER', email: 'admin@admin.com', password: 'admin@123', desc: 'Create challenges • Manage walkers' },
   { key: 'participant', emoji: '🚶', name: 'Ireneo Dagatan', role: 'PARTICIPANT', email: 'ireneodagatan@gmail.com', password: 'student@123', desc: 'Sample participant' },
