@@ -1,6 +1,15 @@
 <?php
-require_once "_db.php";
-require_once "_auth.php";
+/**
+ * CHALLENGES API — used by the challenge list, create/edit forms, and Join button.
+ * GET returns challenge data plus a joined flag for the current session user.
+ * POST creates a challenge and is organizer-only.
+ * PUT supports joining as a participant or editing as an organizer.
+ * DELETE is handled by the organizer-only branch later in this file.
+ * The role checks here are the real security boundary; hiding a React button
+ * is only a user-interface convenience and is not security.
+ */
+require_once __DIR__ . '/_db.php';
+require_once __DIR__ . '/_auth.php';
 
 $d = getInput();
 $method = $_SERVER['REQUEST_METHOD'];

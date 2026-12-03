@@ -1,4 +1,17 @@
 -- =====================================================
+-- DATABASE SCHEMA — imported by the hosting platform into its selected DB.
+-- Do not add CREATE DATABASE or USE: the host chooses the database name.
+--
+-- HOW THE TABLES CONNECT:
+-- users stores login identity and hashed passwords.
+-- participants links a walking participant profile to a users row.
+-- challenges stores the walking challenge and its date/status rules.
+-- challenge_participants records which participant joined which challenge.
+-- daily_logs stores that participant's step count for one challenge/date.
+--
+-- PHP endpoints read/write these exact table and column names. If you rename
+-- a column here, update every SQL query that uses it in api/*.php as well.
+-- =====================================================
 -- Lakad Lumina: Step Challenge Log - FIXED
 -- Developer: Jerome Gabule (BSIT-3A)
 -- Organizer: Jerome Gabule
@@ -52,7 +65,7 @@ CREATE TABLE challenges (
   points      INT DEFAULT 0,
   start_date  DATE NOT NULL,
   end_date    DATE NOT NULL,
-  status      ENUM('Active','Upcoming','Ended') DEFAULT 'Active',
+  status      ENUM('Active','Completed','Cancelled') NOT NULL DEFAULT 'Active',
   created_by  INT NULL,
   created_at  TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL

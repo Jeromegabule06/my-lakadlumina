@@ -1,6 +1,19 @@
 <?php
-require_once "_db.php";
-require_once "_auth.php";
+/**
+ * DAILY LOG API — the main participant activity workflow.
+ * React sends requests here to list, create, edit, and delete walking logs.
+ *
+ * SECURITY ORDER:
+ * 1. _db.php connects to MySQL and provides getInput().
+ * 2. _auth.php reads the PHP session and provides role checks.
+ * 3. GET reads records with the current user's scope.
+ * 4. POST validates the challenge, date, membership, and daily uniqueness.
+ * 5. PUT/DELETE check ownership before changing a record.
+ *
+ * The PASS/FAIL rule is enforced here, not trusted from React.
+ */
+require_once __DIR__ . '/_db.php';
+require_once __DIR__ . '/_auth.php';
 
 $d = getInput();
 $method = $_SERVER['REQUEST_METHOD'];

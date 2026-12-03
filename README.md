@@ -1,79 +1,47 @@
-LakadLumina - Cagayan de Oro Lakad Challenge
-Walk 10k steps daily around CDO!
+# LakadLumina — Cagayan de Oro Lakad Challenge
 
-Developer: Jerome Gabule (BSIT-3A)
-Stack: React (Vite) + PHP API + MySQL (gabule_system)
-Branch: dev
+Walk 10,000 steps daily around CDO.
 
-Problem
-The municipal wellness program holds walking challenges for employees, but participants report steps through screenshots in a group chat, and totals are counted manually. It is slow, easy to cheat, and hard to rank.
+**Developer:** Jerome Gabule (BSIT-3A)  
+**Stack:** React + Vite frontend, PHP (MySQLi) API, MySQL database  
+**Deployment layout:** `frontend/dist/` is the built React app; `api/` contains the PHP endpoints.
 
-LakadLumina fixes this: participants log steps daily in the system, and the leaderboard updates automatically by total steps per challenge.
+## Database structure (matches `database.sql`)
 
-Roles
-Organizer (Jerome Gabule)
+- `users`: login accounts, hashed passwords, and roles (`Organizer` / `Participant`).
+- `participants`: participant profile; `user_id` links it to `users`.
+- `challenges`: walking challenge details, dates, creator, and status (`Active`, `Completed`, `Cancelled`).
+- `challenge_participants`: join table connecting `challenges` and `participants`; unique `(challenge_id, participant_id)` prevents duplicate joins.
+- `daily_logs`: one participant's steps for one challenge on one date; unique `(challenge_id, participant_id, log_date)` prevents duplicate daily logs.
 
-Create, edit, delete challenges
-View all participants and all logs
-Remove suspicious logs
-View leaderboard
-Participant (Ireneo, Jonathan, Popoy, Lord)
+## API endpoints
 
-Join a challenge (only if active, not completed/cancelled)
-Add or edit ONLY their own logs
-Only for days within the challenge dates
-View leaderboard and their own ranking
-Resources
-users
+- `POST /api/login.php` — verify password and create PHP session.
+- `GET /api/users.php?me=1` — identify the signed-in user from the PHP session.
+- `/api/challenges.php` — list, create, join, edit, and delete challenges.
+- `/api/daily_logs.php` — list, create, edit, and delete walking logs.
+- `/api/participants.php` — organizer participant management.
+- `GET /api/leaderboard.php?challenge_id=ID` — calculate rankings for one challenge.
+- `GET /api/health.php` — check whether PHP can connect to the configured database.
 
-id, name, email, password (hashed), role (organizer / participant)
-challenges
+## Local XAMPP setup
 
-id, title, description, start_date, end_date, status (active / completed / cancelled)
-participants
+1. Put the complete project folder inside `C:\xampp\htdocs\gabule-system`.
+2. Start Apache and MySQL in XAMPP.
+3. Create a MySQL database named `gabule_system`, then import `database.sql`.
+4. Copy `api/config.local.example.php` to `api/config.local.php` if you need custom local credentials.
+5. Open `http://localhost/gabule-system/api/health.php` and confirm `"db":"ok"`.
+6. In a terminal, open `frontend/`, run `npm ci`, then `npm run dev`.
 
-id, user_id, challenge_id, joined_at
-UNIQUE(challenge_id, user_id) - cannot join twice
-daily_logs
+## Build before deployment
 
-id, challenge_id, participant_id, user_id, log_date, steps, distance_km, notes, status (PASS / FAIL)
-UNIQUE(challenge_id, user_id, log_date) - one log per participant per day
-challenge_participants
+From `frontend/`, run:
 
-id, challenge_id, user_id
-Rules (Enforced in PHP, not only in React)
-Need 10000 steps to PASS a daily log - else FAIL. Steps < 10000 = FAIL, steps >= 10000 = PASS.
-One log per participant per day per challenge - duplicate = 409 Already logged for this day.
-Cannot join completed / cancelled challenge - 409.
-Cannot join twice - UNIQUE(challenge_id, user_id) - 409.
-Participants can add / edit ONLY their own logs - else 403 Forbidden.
-Log date must be within challenge start_date and end_date - else 422.
-Login requires hashed password - every PHP endpoint checks role on server.
-Key Feature: Leaderboard by Total Steps per Challenge
-The leaderboard sums total steps per participant per challenge and ranks them highest to lowest.
+```bash
+npm ci
+npm run build
+```
 
-Why in PHP? Because React can be bypassed. If the rule is only in React, a user can send a direct POST to api/daily_logs.php and cheat. So the PHP checks:
+Commit the generated `frontend/dist/` folder with the source. The browser calls the API through relative `/api/...` paths; do not add a localhost URL to the React code.
 
-One log per day (UNIQUE + 409 check)
-Steps >= 10000 for PASS
-Role check (participant only for own logs)
-Date within challenge
-API
-GET /api/challenges.php - list challenges
-POST /api/challenges.php - create challenge (organizer only)
-PUT /api/challenges.php - join challenge (participant)
-GET /api/daily_logs.php - list logs + leaderboard
-POST /api/daily_logs.php - log steps (participant, own only)
-GET /api/participants.php - list participants
-GET /api/users.php - list users (organizer only)
-Test Accounts (Sample Data Only)
-Organizer: admin@admin.com / admin@123
-Participant: ireneodagatan@gmail.com / student@123
-Participant: jonathanvillanueva@gmail.com / student@123
-Participant: popoypuasan@gmail.com / student@123
-Participant: lordbernales@gmail.com / student@123
-Run
-XAMPP > Start Apache + MySQL
-Import database.sql into phpMyAdmin (database: gabule_system)
-Backend: api/ folder in C:\xampp\htdocs\gabule-system\api\
-Frontend: cd frontend -> npm install -> npm run dev -> http://localhost:5173
+**Sample accounts in `database.sql` are for classroom testing only. Change the organizer password and remove or replace sample accounts before using the system with real users.**

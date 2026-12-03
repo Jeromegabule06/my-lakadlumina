@@ -4,6 +4,9 @@ frontend/node_modules/
 
 # local secrets (never push these)
 api/config.local.php
+api/config.php
+config.php
+frontend/api/config.local.php
 .env
 .env.*
 

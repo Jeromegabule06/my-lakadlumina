@@ -1,44 +1,30 @@
 <?php
-header('Content-Type: application/json');
-header('Access-Control-Allow-Origin: *');
+/**
+ * HEALTH CHECK
+ * Open /api/health.php in a browser after deployment.
+ *
+ * This file loads the exact same database bootstrap as the real API routes.
+ * "db": "ok" proves PHP can load the configured database and execute a query.
+ * It does NOT prove that every table exists; import database.sql as well.
+ */
+require_once __DIR__ . '/_db.php';
 
-$out = [
-  "ok" => false,
-  "tries" => [],
-];
-
-// Mga posible nga combination nga i-try sa staging + localhost
-$candidates = [
-  ["host" => "localhost", "user" => "root", "pass" => "", "db" => "gabule_system"],
-  ["host" => "127.0.0.1", "user" => "root", "pass" => "", "db" => "gabule_system"],
-  ["host" => "localhost", "user" => "root", "pass" => "", "db" => "3a_gabule"],
-  ["host" => "localhost", "user" => "root", "pass" => "", "db" => "it304_3a_gabule"],
-  ["host" => "localhost", "user" => "root", "pass" => "", "db" => "3a-gabule"],
-  ["host" => "localhost", "user" => "root", "pass" => "root", "db" => "gabule_system"],
-  ["host" => "localhost", "user" => "root", "pass" => "password", "db" => "gabule_system"],
-];
-
-foreach ($candidates as $c) {
-  $conn = @new mysqli($c["host"], $c["user"], $c["pass"], $c["db"]);
-  if ($conn->connect_error) {
-    $out["tries"][] = $c["host"] . " / " . $c["user"] . " / " . $c["db"] . " => FAIL: " . $conn->connect_error;
-  } else {
-    $out["tries"][] = $c["host"] . " / " . $c["user"] . " / " . $c["db"] . " => OK!";
-    // Check kung naa ba ang users table ug admin
-    $r = $conn->query("SELECT COUNT(*) as cnt FROM users");
-    if ($r) {
-      $row = $r->fetch_assoc();
-      $out["users_count"] = (int)$row["cnt"];
-    } else {
-      $out["users_count"] = "walay users table: " . $conn->error;
-    }
-    $r2 = $conn->query("SELECT email FROM users WHERE email='admin@admin.com' LIMIT 1");
-    $out["admin_exists"] = $r2 && $r2->num_rows > 0 ? true : false;
-    $out["ok"] = true;
-    $out["working"] = $c;
-    $conn->close();
-    break;
-  }
+try {
+    $conn->query('SELECT 1');
+    echo json_encode([
+        'ok' => true,
+        'api' => 'ok',
+        'db' => 'ok',
+        'message' => 'PHP connected to the configured MySQL database.'
+    ]);
+} catch (Throwable $e) {
+    error_log('[LakadLumina health] ' . $e->getMessage());
+    http_response_code(500);
+    echo json_encode([
+        'ok' => false,
+        'api' => 'ok',
+        'db' => 'error',
+        'message' => 'Database query failed. Check the private PHP error log.'
+    ]);
 }
-
-echo json_encode($out, JSON_PRETTY_PRINT);
+?>

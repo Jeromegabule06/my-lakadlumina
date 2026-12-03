@@ -1,6 +1,13 @@
 <?php
-require_once "_db.php";
-require_once "_auth.php";
+/**
+ * USERS API — registration, current-session lookup, and organizer user tools.
+ * Public registration always creates a Participant; the browser cannot choose
+ * to register itself as an Organizer. GET ?me=1 reads the current PHP session.
+ * Organizer-only user management begins after that public/session section.
+ * Passwords are stored as hashes using password_hash(), never as plain text.
+ */
+require_once __DIR__ . '/_db.php';
+require_once __DIR__ . '/_auth.php';
 
 $d = getInput();
 $method = $_SERVER['REQUEST_METHOD'];
