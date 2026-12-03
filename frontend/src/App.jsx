@@ -1,3 +1,22 @@
+/**
+ * LAKAD LUMINA FRONTEND
+ * -------------------------------------------------------------------------
+ * This file is the React screen/controller for the application.
+ *
+ * useState stores what the user currently sees (login, tab, forms, lists).
+ * useEffect loads data when the signed-in user, selected challenge, or page
+ * changes. Every api(...) call goes through ./api.js and reaches a PHP file
+ * inside the root /api folder.
+ *
+ * Examples of the connection:
+ * - login form -> api('login.php') -> PHP session -> setUser(...)
+ * - challenge list -> api('challenges.php') -> MySQL -> setChs(...)
+ * - step log form -> api('daily_logs.php') -> PHP validation -> MySQL
+ * - leaderboard -> api('leaderboard.php') -> SQL totals -> setBoard(...)
+ *
+ * React is responsible for display and interaction. PHP must still validate
+ * every important rule because a user can bypass React and call the API directly.
+ */
 import { useState, useEffect } from 'react';
 import './App.css';
 import { api } from './api';
@@ -82,18 +101,34 @@ export default function App() {
   const go = (t) => { setTab(t); setQ(''); setPage(1); setSidebar(false); };
 
   useEffect(() => { if (!msg) return; const t = setTimeout(() => setMsg(''), 4500); return () => clearTimeout(t); }, [msg]);
+  // On page refresh, ask PHP whether the browser still has a valid session.
+  // If the session cookie is valid, users.php?me=1 returns the signed-in user.
   useEffect(() => { api('users.php', { params: { me: 1 } }).then((j) => { setUser(j.user); setView('app'); }).catch(() => {}).finally(() => setBooting(false)); }, []);
+  // CHALLENGE DATA:
+  // When a user signs in or opens the Challenges tab, request challenge rows.
+  // PHP adds `joined` based on the current session user; React stores them in chs.
   useEffect(() => {
     if (!user) return; const on = tab === 'challenges';
     api('challenges.php', { params: { search: on ? q : '', page: on ? page : 1 } }).then((j) => { setChs(j); setCid((c) => c || (j.data.find((x) => x.joined) || j.data[0])?.id || 0); }).catch(onErr);
   }, [user, tab, q, page, tick]);
+  // LEADERBOARD DATA:
+  // The selected challenge ID is sent to leaderboard.php. SQL calculates totals;
+  // React only saves and displays the returned ranking.
   useEffect(() => { if (!user || !cid) return; api('leaderboard.php', { params: { challenge_id: cid } }).then((j) => setBoard(j.data)).catch(onErr); }, [user, cid, tick]);
+  // DAILY LOG DATA:
+  // Load logs only when a signed-in user has selected a challenge and is viewing
+  // the dashboard/logs. The PHP endpoint scopes participant results to that user.
   useEffect(() => {
     if (!user || !cid || !['logs', 'dashboard'].includes(tab)) return; const on = tab === 'logs';
     api('daily_logs.php', { params: { challenge_id: cid, search: on ? q : '', page: on ? page : 1 } }).then(setLogs).catch(onErr);
   }, [user, cid, tab, q, page, tick]);
+  // PARTICIPANT DIRECTORY:
+  // Only show/request this organizer tool when the session role is Organizer.
+  // participants.php independently checks the role again on the server.
   useEffect(() => { if (!isOrg || tab !== 'participants') return; api('participants.php', { params: { search: q, page } }).then(setPeople).catch(onErr); }, [isOrg, tab, q, page, tick]);
 
+  // Login/register form handler. Credentials travel to PHP; React never
+  // compares passwords itself. PHP verifies the hash and creates the session.
   const submitAuth = async (e, override) => {
     e?.preventDefault();
     const creds = override || auth;
