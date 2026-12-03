@@ -38,7 +38,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') exit;
 // FIXED: Credentials - pangitaa sa tanan posible nga lugar, dili lang getenv()
 // 1. config.local.php (localhost o server-provided) - AYAW i-push kung naay password!
 $configFile = null;
-foreach ([__DIR__ . '/config.local.php', __DIR__ . '/../config.local.php', __DIR__ . '/config.php'] as $f) {
+foreach ([__DIR__ . '/config.php', __DIR__ . '/config.local.php', __DIR__ . '/../config.php', __DIR__ . '/../config.local.php', __DIR__ . '/../../config.php', __DIR__ . '/../../config.local.php'] as $f) {
   if (file_exists($f)) { $configFile = $f; break; }
 }
 $fileCfg = [];

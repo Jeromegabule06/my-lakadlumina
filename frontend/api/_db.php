@@ -26,7 +26,7 @@ header("Access-Control-Allow-Headers: Content-Type");
 header("Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS");
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') exit;
 $cfg = [];
-foreach ([__DIR__ . '/../../config.php', __DIR__ . '/config.local.php'] as $f) {
+foreach ([__DIR__ . '/config.php', __DIR__ . '/config.local.php', __DIR__ . '/../config.php', __DIR__ . '/../config.local.php', __DIR__ . '/../../config.php', __DIR__ . '/../../config.local.php'] as $f) {
   if (is_file($f)) {
     $loaded = require $f;
     if (is_array($loaded)) { $cfg = $loaded; break; }
