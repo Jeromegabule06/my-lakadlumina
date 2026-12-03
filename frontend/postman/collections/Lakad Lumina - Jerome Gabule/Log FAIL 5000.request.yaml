@@ -1,0 +1,26 @@
+$kind: http-request
+description: ""
+url: http://localhost/gabule-system/api/daily_logs.php
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \  \"user_id\": 2,\r
+
+    \  \"role\": \"Participant\",\r
+
+    \  \"challenge_id\": 1,\r
+
+    \  \"participant_id\": 1,\r
+
+    \  \"log_date\": \"2026-09-03\",\r
+
+    \  \"steps\": 12000,\r
+
+    \  \"distance_km\": 8.5,\r
+
+    \  \"notes\": \"Test PASS\"\r
+
+    }"
+order: 1000
