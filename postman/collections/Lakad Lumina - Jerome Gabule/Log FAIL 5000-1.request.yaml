@@ -1,0 +1,27 @@
+$kind: http-request
+name: Log FAIL 5000
+description: ""
+url: " http://localhost/gabule-system/api/daily_logs.php"
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \  \"user_id\": 2,\r
+
+    \  \"role\": \"Participant\",\r
+
+    \  \"challenge_id\": 1,\r
+
+    \  \"participant_id\": 1,\r
+
+    \  \"log_date\": \"2026-09-02\",\r
+
+    \  \"steps\": 5000,\r
+
+    \  \"distance_km\": 3.5,\r
+
+    \  \"notes\": \"Test FAIL\"\r
+
+    }"
+order: 2342
