@@ -1,0 +1,16 @@
+$kind: http-request
+description: ""
+url: http://localhost/gabule-system/api/users.php
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \  \"action\": \"login\",\r
+
+    \  \"email\": \"admin@admin.com\",\r
+
+    \  \"password\": \"admin@123\"\r
+
+    }"
+order: 3000
