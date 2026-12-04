@@ -1,35 +1,5 @@
 <?php
-/**
- * LAKAD LUMINA — DATABASE BOOTSTRAP
- * -------------------------------------------------------------------------
- * This file is loaded by every PHP API endpoint before it runs a query.
- *
- * REQUEST FLOW:
- * React (frontend/src/api.js)
- *   -> /api/daily_logs.php (or another endpoint)
- *   -> that endpoint requires this file
- *   -> this file finds the HOST database credentials and opens MySQL
- *   -> the endpoint uses $conn to run prepared SQL statements
- *   -> the endpoint returns JSON to React
- *
- * WHY THIS FILE MATTERS FOR DEPLOYMENT:
- * Local XAMPP commonly uses localhost/root/empty-password. A hosted database
- * normally uses a different host, username, password, and database name.
- * NEVER assume the hosted database is named gabule_system or uses root.
- *
- * CONFIGURATION PRIORITY:
- * 1) Hosting environment variables (DB_HOST, DB_USER, DB_PASS, DB_NAME, DB_PORT)
- * 2) Host-provided config.php outside/above this project (the instructor's
- *    deployhost convention is ../../config.php)
- * 3) A config.php at the project root or in this api folder
- * 4) api/config.local.php ONLY on localhost
- *
- * The local file is deliberately NOT included in the deployment ZIP.
- * Copy config.local.example.php to config.local.php on your own computer.
- */
 
-// This project uses MySQLi (the instructor's sample uses PDO instead).
-// The hosting PHP runtime must therefore have the mysqli extension enabled.
 if (!extension_loaded('mysqli')) {
     error_log('[LakadLumina DB] PHP mysqli extension is not enabled.');
     http_response_code(500);

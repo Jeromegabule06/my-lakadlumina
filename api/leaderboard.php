@@ -1,10 +1,5 @@
 <?php
-/**
- * LEADERBOARD API — React asks for one challenge_id.
- * SQL joins challenge_participants to participants and daily_logs, sums each
- * participant's steps, and sorts the largest total first.
- * PHP adds the display rank and returns JSON; React only renders the ranking.
- */
+
 require_once __DIR__ . '/_db.php';
 require_once __DIR__ . '/_auth.php';
 require_login();

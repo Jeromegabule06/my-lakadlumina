@@ -1,12 +1,5 @@
 <?php
-/**
- * HEALTH CHECK
- * Open /api/health.php in a browser after deployment.
- *
- * This file loads the exact same database bootstrap as the real API routes.
- * "db": "ok" proves PHP can load the configured database and execute a query.
- * It does NOT prove that every table exists; import database.sql as well.
- */
+
 require_once __DIR__ . '/_db.php';
 
 try {

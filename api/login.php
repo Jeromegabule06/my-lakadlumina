@@ -1,12 +1,5 @@
 <?php
-/**
- * LOGIN API — called by the login form in frontend/src/App.jsx.
- * React sends { email, password } through frontend/src/api.js.
- * PHP looks up the account, password_verify() checks the stored hash,
- * then PHP creates a session. The browser stores the session cookie.
- * Later requests automatically send that cookie; the API does not need
- * React to send the password again.
- */
+
 require_once __DIR__ . '/_db.php';
 require_once __DIR__ . '/_auth.php';
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') { json_error(405, 'Method not allowed'); }

@@ -1,11 +1,5 @@
 <?php
-/**
- * PARTICIPANTS API — organizer-only participant directory.
- * The organizer's React page requests the list and sends create/update/delete
- * actions here. When a participant is created, this endpoint also creates or
- * links the matching users account so that the person can sign in.
- * MySQL transactions keep the related user and participant rows consistent.
- */
+
 require_once __DIR__ . '/_db.php';
 require_once __DIR__ . '/_auth.php';
 

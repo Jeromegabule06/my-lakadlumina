@@ -1,22 +1,4 @@
-/**
- * LAKAD LUMINA FRONTEND
- * -------------------------------------------------------------------------
- * This file is the React screen/controller for the application.
- *
- * useState stores what the user currently sees (login, tab, forms, lists).
- * useEffect loads data when the signed-in user, selected challenge, or page
- * changes. Every api(...) call goes through ./api.js and reaches a PHP file
- * inside the root /api folder.
- *
- * Examples of the connection:
- * - login form -> api('login.php') -> PHP session -> setUser(...)
- * - challenge list -> api('challenges.php') -> MySQL -> setChs(...)
- * - step log form -> api('daily_logs.php') -> PHP validation -> MySQL
- * - leaderboard -> api('leaderboard.php') -> SQL totals -> setBoard(...)
- *
- * React is responsible for display and interaction. PHP must still validate
- * every important rule because a user can bypass React and call the API directly.
- */
+
 import { useState, useEffect } from 'react';
 import './App.css';
 import { api } from './api';
