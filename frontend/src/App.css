@@ -788,159 +788,128 @@ body, .layout, .content { background:#F1F5F9 !important; color:#0F2A3C !importan
 .log-notes { display:block; font-size:12px; color:#6B7280; margin-top:2px; }
 
 
-@media (max-width: 640px) {
-  html, body { width: 100%; overflow-x: hidden; }
-  img { max-width: 100%; height: auto; }
-  * { min-width: 0; }
-  button, input, select { max-width: 100%; }
-  .layout { width: 100%; overflow-x: hidden; }
-  .main { width: 100%; min-width: 0; overflow-x: hidden; }
-  .content { width: 100%; overflow-x: hidden; }
-  .card { overflow-x: hidden; overflow-wrap: anywhere; word-break: break-word; }
-  .walk-item, .leader-row { overflow-wrap: anywhere; word-break: break-word; }
-  .toast { max-width: calc(100vw - 32px); white-space: normal; text-align: center; line-height: 1.4; }
+/* =====================================================
+   MOBILE SCROLL FIX
+   Purpose: Allow the whole application to scroll on phones
+   Desktop layout remains unchanged.
+===================================================== */
 
-  /* --- LOGIN / REGISTER — scrollable --- */
-  .auth-page { min-height: 100dvh; overflow-y: auto; overflow-x: hidden; }
-  .auth-page::before { position: fixed; }
-  .auth-topbar { padding: 12px 14px; position: sticky; top: 0; z-index: 10; }
-  .brand { font-size: 16px; }
-  .brand-text span { display: none; }
-  .top-welcome { font-size: 14px !important; }
-  .auth-grid { grid-template-columns: 1fr; gap: 16px; padding: 20px 14px 28px; align-items: stretch; max-width: 100%; }
-  .hero { text-align: center; padding: 6px 4px; }
-  .hero h1 { font-size: 30px !important; line-height: 1.15 !important; letter-spacing: 0 !important; margin: 10px 0 8px; }
-  .hero p { font-size: 14px; }
-  .hero-sub2 { font-size: 15px !important; }
-  .auth-form-wrap { width: 100%; }
-  .auth-form { max-width: 100%; padding: 20px 16px !important; border-radius: 18px !important; }
-  .auth-form h2 { font-size: 22px !important; }
-  .auth-form .input { font-size: 16px; padding: 13px 14px !important; }
-  .auth-form .btn-dark, .auth-form .btn-demo { padding: 14px !important; font-size: 15px !important; width: 100%; }
-  .demo-text { text-align: center; }
-  .demo-link { display: inline-block; margin: 3px 2px !important; padding: 6px 10px !important; font-size: 12px !important; }
-
-  /* --- LAYOUT / SIDEBAR DRAWER --- */
-  .layout { flex-direction: column; }
-  .sidebar { position: fixed; left: -290px; top: 0; bottom: 0; width: 280px; max-width: 85vw; height: 100dvh; z-index: 200; transition: left .28s ease; box-shadow: 20px 0 50px rgba(0,0,0,.25); overflow-y: auto; }
-  .sidebar.open { left: 0; }
-  .sidebar-overlay { display: block; position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 150; }
-  .main-topbar { padding: 10px 12px; gap: 10px; position: sticky; top: 0; z-index: 50; flex-wrap: wrap; }
-  .hamburger { display: grid !important; place-items: center; width: 42px; height: 42px; flex-shrink: 0; }
-  .top-search { order: 3; flex: 1 1 100%; max-width: none; }
-  .top-right { margin-left: auto; }
-  .top-profile { padding: 4px 8px 4px 4px; }
-  .top-profile-info { display: none; }
-
-  /* --- CONTENT --- */
-  .content { padding: 14px 12px 28px; }
-  .card { padding: 16px 14px !important; border-radius: 16px !important; }
-  .head h2 { font-size: 19px; }
-  .head { margin-bottom: 12px; }
-
-  /* --- DASHBOARD — 1 column --- */
-  .dash-dark { padding: 14px 12px !important; border-radius: 16px !important; }
-  .kpi-dash { padding: 16px 12px !important; }
-  .kpi-dash-head { flex-direction: column; gap: 6px; }
-  .kpi-dash-head h2 { font-size: 19px; }
-  .kpi-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
-  .kpi-card-dark { padding: 12px !important; }
-  .kpi-card-dark b { font-size: 22px !important; }
-  .kpi-charts { grid-template-columns: 1fr; gap: 10px; }
-  .kpi-chart-card { padding: 14px 12px !important; }
-  .kpi-bars { height: 110px; gap: 6px; }
-  .kpi-row { grid-template-columns: 1fr auto; }
-  .kpi-row-bar { display: none; }
-  .kpi-donut { width: 104px; height: 104px; }
-  .kpi-donut-center { width: 68px; height: 68px; }
-
-  .pic-top { grid-template-columns: 1fr; gap: 12px; margin-bottom: 12px; }
-  .pic-main-top { flex-direction: column; gap: 4px; }
-  .pic-main h1 { font-size: 34px !important; }
-  .pic-runner { display: none; }
-  .pic-right { flex-direction: column; gap: 12px; }
-  .mini-card h3 { font-size: 20px; }
-  .chart-box { height: 110px; gap: 6px; padding: 8px; }
-  .chart-x { font-size: 11px; }
-
-  /* --- LOG YOUR STEPS — stacked --- */
-  .log-row { flex-direction: column; gap: 10px; }
-  .log-row .input, .log-row .notes-input { width: 100%; flex: none; font-size: 16px; }
-  .log-row .btn-dark { width: 100%; padding: 14px; font-size: 15px; }
-  .quick-tips { gap: 6px; }
-  .quick-tips button { flex: 1 1 30%; padding: 10px 6px; font-size: 12px; }
-
-  /* --- LISTS — Logs / Challenges / Participants / Leaderboard --- */
-  .walk-item, .leader-row { flex-direction: column; align-items: flex-start !important; gap: 10px; padding: 14px 2px; }
-  .walk-item > span, .walk-item > div { width: 100%; }
-  .walk-item .input { width: 100% !important; margin-bottom: 8px !important; }
-  .row-actions { width: 100%; justify-content: flex-start !important; gap: 8px; }
-  .btn-mini { padding: 9px 14px; font-size: 13px; min-height: 38px; }
-  .leader-row { gap: 8px; }
-  .leader-left { width: 100%; flex-wrap: wrap; }
-  .leader-row .right { width: 100%; text-align: left; }
-  .walker-row { flex-wrap: wrap; }
-  .walker-km { margin-left: auto; }
-
-  /* --- FORMS --- */
-  .form-grid { grid-template-columns: 1fr; gap: 10px; }
-  .form-grid .input { font-size: 16px; }
-  .form-grid .btn-dark { width: 100%; padding: 13px; }
-  .content > select.input, .card > select.input { max-width: 100%; font-size: 16px; }
-
-  /* --- PAGER / NOTICE --- */
-  .pager { flex-wrap: wrap; gap: 8px; }
-  .pager .btn-light { flex: 1; text-align: center; }
-  .notice { flex-direction: column; align-items: flex-start; }
-
-  /* --- MODAL / AVATAR --- */
-  .modal-bg { padding: 12px; align-items: flex-end; }
-  .modal { max-width: 100%; padding: 20px 16px; border-radius: 20px 20px 0 0; }
-  .side-user { flex-wrap: wrap; }
-  .side-user-info { min-width: 0; flex: 1; }
-
-  /* Hide decorative clutter sa phone */
-  .legend, .hero-stats { display: none; }
-
-  /* Dali pisliton, dili mo-zoom kalit sa iPhone */
-  input, select, textarea { font-size: 16px !important; }
-  button { min-height: 38px; }
-  .side-item { padding: 13px 12px; font-size: 15px; }
-  .side-logout { padding: 13px; }
+/* 1. Allow the page to use its full height */
+html,
+body,
+#root {
+  min-height: 100%;
+  height: auto;
 }
 
-/* Gamay kaayo nga phone — 380px paubos */
-@media (max-width: 380px) {
-  .hero h1 { font-size: 26px !important; }
-  .kpi-grid { grid-template-columns: 1fr; }
-  .pic-main h1 { font-size: 30px !important; }
-  .quick-tips button { flex: 1 1 45%; }
-  .auth-form { padding: 16px 12px !important; }
-  .content { padding: 12px 10px 24px; }
-  .toast { font-size: 13px; padding: 10px 14px; }
+/* 2. Enable vertical scrolling */
+body {
+  margin: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
-/* Patag nga phone — landscape — dili mo-lapaw */
-@media (max-width: 900px) and (orientation: landscape) and (max-height: 500px) {
-  .auth-grid { grid-template-columns: 1fr 1fr; align-items: start; }
-  .hero h1 { font-size: 26px !important; }
-  .sidebar { height: 100dvh; }
-  .kpi-grid { grid-template-columns: repeat(4, 1fr); }
-}
-/* FIX — PHONE PORTRAIT RA GYUD — AYAW NA ANG LANDSCAPE */
-@media (max-width: 900px) and (orientation: landscape) {
-  .auth-grid { grid-template-columns: 1fr !important; }
-  .hero h1 { font-size: 30px !important; }
-  .kpi-grid { grid-template-columns: 1fr 1fr !important; }
-  .pic-top { grid-template-columns: 1fr !important; }
-  .kpi-charts { grid-template-columns: 1fr !important; }
-  .log-row { flex-direction: column !important; }
-  .auth-form { max-width: 100% !important; }
+/* 3. Keep the application layout scrollable */
+.layout {
+  min-height: 100vh;
+  min-height: 100dvh;
+  height: auto;
+  overflow: visible;
 }
 
-/* PORTRAIT — 1 column gyud */
-@media (max-width: 640px) and (orientation: portrait) {
-  .auth-grid { grid-template-columns: 1fr !important; }
-  .pic-top { grid-template-columns: 1fr !important; }
-  .kpi-charts { grid-template-columns: 1fr !important; }
+/* 4. Allow the main dashboard to expand */
+.main {
+  min-width: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow: visible;
+}
+
+/* 5. Make dashboard content scroll naturally */
+.content {
+  width: 100%;
+  min-width: 0;
+  overflow: visible;
+}
+
+/* =====================================================
+   PHONE ONLY
+===================================================== */
+
+@media screen and (max-width: 640px) {
+
+  /* Enable natural phone scrolling */
+  html,
+  body,
+  #root {
+    height: auto;
+    min-height: 100%;
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+
+  /* Dashboard must not be trapped inside a fixed height */
+  .layout {
+    display: flex;
+    min-height: 100vh;
+    min-height: 100dvh;
+    height: auto;
+    overflow: visible;
+  }
+
+  .main {
+    width: 100%;
+    min-width: 0;
+    height: auto;
+    min-height: 100vh;
+    min-height: 100dvh;
+    overflow: visible;
+  }
+
+  .content {
+    width: 100%;
+    height: auto;
+    overflow: visible;
+    padding-bottom: 40px;
+  }
+
+  /* Keep top navigation visible while scrolling */
+  .main-topbar {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+  }
+
+  /* Sidebar can scroll independently */
+  .sidebar {
+    height: 100vh;
+    height: 100dvh;
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* Allow long login and registration pages to scroll */
+  .auth-page {
+    min-height: 100vh;
+    min-height: 100dvh;
+    height: auto;
+    overflow-x: hidden;
+    overflow-y: visible;
+  }
+
+  /* Prevent cards and sections from forcing horizontal scrolling */
+  .card,
+  .pic-top,
+  .ch-grid,
+  .demo-grid {
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  /* Smooth scrolling when moving through the page */
+  html {
+    scroll-behavior: smooth;
+  }
 }
