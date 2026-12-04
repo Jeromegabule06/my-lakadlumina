@@ -927,3 +927,20 @@ body, .layout, .content { background:#F1F5F9 !important; color:#0F2A3C !importan
   .sidebar { height: 100dvh; }
   .kpi-grid { grid-template-columns: repeat(4, 1fr); }
 }
+/* FIX — PHONE PORTRAIT RA GYUD — AYAW NA ANG LANDSCAPE */
+@media (max-width: 900px) and (orientation: landscape) {
+  .auth-grid { grid-template-columns: 1fr !important; }
+  .hero h1 { font-size: 30px !important; }
+  .kpi-grid { grid-template-columns: 1fr 1fr !important; }
+  .pic-top { grid-template-columns: 1fr !important; }
+  .kpi-charts { grid-template-columns: 1fr !important; }
+  .log-row { flex-direction: column !important; }
+  .auth-form { max-width: 100% !important; }
+}
+
+/* PORTRAIT — 1 column gyud */
+@media (max-width: 640px) and (orientation: portrait) {
+  .auth-grid { grid-template-columns: 1fr !important; }
+  .pic-top { grid-template-columns: 1fr !important; }
+  .kpi-charts { grid-template-columns: 1fr !important; }
+}
